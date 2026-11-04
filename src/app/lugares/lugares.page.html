@@ -1,0 +1,129 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar class="barra">
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/inicio" text="" icon="arrow-back"></ion-back-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true">
+  <section class="titulo">
+    <h1>lugares</h1>
+    <p>Dónde has entrenado</p>
+  </section>
+
+  <!-- ===== 1. Permiso + ubicación actual ===== -->
+  <section class="bloque">
+    <header>
+      <h2>Tu ubicación ahora</h2>
+      <p>
+        Permiso de ubicación:
+        <span class="chip" [ngClass]="permiso">{{ textoPermiso[permiso] }}</span>
+      </p>
+    </header>
+
+    <button class="principal" (click)="obtenerUbicacion()" [disabled]="buscando">
+      <ion-spinner *ngIf="buscando" name="crescent"></ion-spinner>
+      <ion-icon *ngIf="!buscando" name="locate-outline"></ion-icon>
+      {{ buscando ? 'Buscando señal GPS…' : (posicion ? 'Actualizar mi ubicación' : 'Obtener mi ubicación') }}
+    </button>
+
+    <!-- Tarjeta de error (permiso rechazado, GPS apagado, sin señal...) -->
+    <div *ngIf="error && !buscando" class="error" role="alert">
+      <ion-icon name="warning-outline"></ion-icon>
+      <div>
+        <strong>{{ error.titulo }}</strong>
+        <span>{{ error.message }}</span>
+        <button class="secundario" (click)="obtenerUbicacion()">Reintentar</button>
+      </div>
+    </div>
+
+    <!-- Coordenadas -->
+    <div *ngIf="posicion" class="coords">
+      <div class="dato">
+        <small>Latitud</small>
+        <strong>{{ posicion.lat | number: '1.6-6' }}</strong>
+        <span>{{ gms(posicion.lat, true) }}</span>
+      </div>
+      <div class="dato">
+        <small>Longitud</small>
+        <strong>{{ posicion.lng | number: '1.6-6' }}</strong>
+        <span>{{ gms(posicion.lng, false) }}</span>
+      </div>
+      <div class="dato">
+        <small>Precisión</small>
+        <strong>± {{ posicion.precision }} m</strong>
+        <span>{{ posicion.precision <= 30 ? 'Muy buena' : posicion.precision <= 100 ? 'Aceptable' : 'Baja' }}</span>
+      </div>
+      <div class="dato">
+        <small>Altitud · Hora</small>
+        <strong>{{ posicion.altitud !== null ? (posicion.altitud | number: '1.0-0') + ' m' : '—' }}</strong>
+        <span>{{ horaCorta(posicion.hora) }}</span>
+      </div>
+    </div>
+
+    <!-- Funcionalidad basada en ubicación -->
+    <ng-container *ngIf="posicion">
+      <p *ngIf="cercano" class="cercania" [class.aqui]="enLugarConocido">
+        <ion-icon [name]="enLugarConocido ? 'checkmark-circle-outline' : 'navigate-outline'"></ion-icon>
+        <span *ngIf="enLugarConocido">
+          ¡Estás en uno de tus lugares de entreno{{ cercano.lugar.nota ? ': ' + cercano.lugar.nota : '' }}!
+        </span>
+        <span *ngIf="!enLugarConocido">
+          Tu lugar de entreno más cercano está a <strong>{{ distancia(cercano.metros) }}</strong>
+          ({{ cercano.lugar.nota || fechaCorta(cercano.lugar.fecha) }}).
+        </span>
+      </p>
+
+      <form class="guardar" (ngSubmit)="guardarLugar()">
+        <input name="nota" [(ngModel)]="nota" maxlength="40"
+               [placeholder]="enLugarConocido && cercano?.lugar?.nota ? cercano!.lugar.nota : 'Nombre del lugar (opcional): Gym, parque…'" />
+        <button type="submit" class="principal">
+          <ion-icon name="location-outline"></ion-icon> Guardar dónde entrené hoy
+        </button>
+      </form>
+    </ng-container>
+  </section>
+
+  <!-- ===== 2. Mapa ===== -->
+  <section class="bloque">
+    <header>
+      <h2>Mapa</h2>
+      <p *ngIf="lugares.length">
+        <strong>{{ lugares.length }}</strong> lugar(es) en <strong>{{ diasDistintos }}</strong> día(s) de entreno
+      </p>
+      <p *ngIf="!lugares.length">Aún no guardas lugares. Obtén tu ubicación y toca “Guardar dónde entrené hoy”.</p>
+    </header>
+    <div class="mapa-caja">
+      <div #mapa class="mapa"></div>
+      <div *ngIf="sinMapa" class="sin-mapa">
+        <ion-icon name="cloud-offline-outline"></ion-icon>
+        Sin internet el mapa no se dibuja, pero tus lugares siguen guardados.
+      </div>
+    </div>
+    <div class="leyenda-mapa">
+      <span><i class="punto yo"></i> Estás aquí</span>
+      <span><i class="punto lugar"></i> Donde entrenaste</span>
+    </div>
+  </section>
+
+  <!-- ===== 3. Historial ===== -->
+  <section class="bloque" *ngIf="lugares.length">
+    <header><h2>Historial</h2></header>
+    <ul class="historial">
+      <li *ngFor="let l of lugares; trackBy: porId">
+        <button class="ver" (click)="enfocar(l)">
+          <ion-icon name="location-outline"></ion-icon>
+          <div>
+            <strong>{{ l.nota || 'Entrenamiento' }}</strong>
+            <span>{{ fechaCorta(l.fecha) }} · {{ horaCorta(l.hora) }} · ± {{ l.precision }} m</span>
+            <span class="mono">{{ l.lat | number: '1.5-5' }}, {{ l.lng | number: '1.5-5' }}</span>
+          </div>
+        </button>
+        <button class="borrar" (click)="borrar(l)" [attr.aria-label]="'Borrar lugar del ' + fechaCorta(l.fecha)">
+          <ion-icon name="trash-outline"></ion-icon>
+        </button>
+      </li>
+    </ul>
+  </section>
+</ion-content>

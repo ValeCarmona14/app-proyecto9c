@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import axios, { AxiosError, AxiosResponse } from 'axios';
 import { ServidorService } from './servidor.service';
+import { ConexionService } from './conexion.service';
 import { PeticionError, RegistroPeticion } from './peticion.model';
 
 type Metodo = 'get' | 'post' | 'put' | 'patch' | 'delete';
@@ -13,7 +14,7 @@ type Metodo = 'get' | 'post' | 'put' | 'patch' | 'delete';
  */
 @Injectable({ providedIn: 'root' })
 export class HttpService {
-  constructor(private origen: ServidorService) {}
+  constructor(private origen: ServidorService, private conexion: ConexionService) {}
 
   async peticion<T = any>(
     metodo: Metodo,
@@ -48,6 +49,7 @@ export class HttpService {
         duracionMs: Date.now() - inicio,
       };
       await this.origen.guardarPeticion(registro);
+      this.conexion.reportarExito(); // el servidor contestó
       return { data: res.data, registro };
     } catch (e) {
       const err = e as AxiosError;
@@ -62,6 +64,8 @@ export class HttpService {
         duracionMs: Date.now() - inicio,
       };
       await this.origen.guardarPeticion(registro);
+      // Sin respuesta = problema de conexión; con respuesta (aunque sea error) = el servidor está vivo
+      if (err.response) this.conexion.reportarExito(); else this.conexion.reportarFallo();
       throw new PeticionError(registro);
     }
   }

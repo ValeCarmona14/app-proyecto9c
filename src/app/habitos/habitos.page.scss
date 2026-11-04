@@ -10,11 +10,40 @@ ion-progress-bar { --background: transparent; --progress-background: var(--fh-gr
 }
 .sub { margin: 0 4px 16px; color: var(--fh-grape); font-weight: 700; }
 
-/* ---------- Tarjeta de la API ---------- */
-.api {
-  margin-bottom: 18px; padding: 12px 14px; border-radius: 20px; background: #fff;
-  box-shadow: inset 0 0 0 1px rgba(226, 194, 198, 0.7);
-  display: grid; gap: 10px;
+/* ---------- Tarjeta de estado (online / offline / sincronización) ---------- */
+.sync {
+  --tono: #2a9d8f; --fondo-tono: rgba(42, 157, 143, 0.12);
+  margin-bottom: 18px; padding: 14px; border-radius: 20px; background: #fff;
+  box-shadow: inset 0 0 0 1px rgba(226, 194, 198, 0.7), inset 4px 0 0 var(--tono);
+  &.sin-internet { --tono: #c0334d; --fondo-tono: rgba(192, 51, 77, 0.12); }
+  &.sin-servidor { --tono: #c7781a; --fondo-tono: rgba(199, 120, 26, 0.14); }
+}
+.fila { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.chip, .cola {
+  display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px;
+  font-size: 14px; font-weight: 800;
+  ion-icon { font-size: 18px; }
+}
+.chip { background: var(--fondo-tono); color: var(--tono); }
+.cola {
+  background: var(--fh-rose); color: var(--fh-indigo-deep);
+  &.ok { background: rgba(42, 157, 143, 0.12); color: #1f7a6f; }
+  &.girando ion-icon { animation: girar 1s linear infinite; }
+}
+.nota { margin: 10px 2px 0; font-size: 14px; line-height: 1.45; color: var(--fh-mauve); strong { color: var(--fh-indigo); } }
+.sincronizar {
+  display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%;
+  margin-top: 12px; min-height: 46px; border: 0; border-radius: 14px;
+  background: var(--fh-indigo); color: #fff; font: inherit; font-weight: 800;
+  &:disabled { opacity: 0.7; }
+  .gira { animation: girar 1s linear infinite; }
+}
+@keyframes girar { to { transform: rotate(360deg); } }
+
+.tecnico {
+  margin-top: 12px; border-top: 1px solid rgba(226, 194, 198, 0.7); padding-top: 10px;
+  summary { cursor: pointer; font-size: 13px; font-weight: 700; color: var(--fh-grape); }
+  > * + * { margin-top: 10px; }
 }
 .url {
   display: flex; align-items: center; gap: 8px; min-width: 0;
@@ -41,7 +70,6 @@ ion-progress-bar { --background: transparent; --progress-background: var(--fh-gr
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
   font-size: 14px; font-weight: 700; color: var(--fh-grape);
   span { display: inline-flex; align-items: center; gap: 6px; }
-  ion-toggle { --track-background-checked: var(--fh-indigo); }
 }
 
 /* ---------- Lista ---------- */
@@ -50,7 +78,8 @@ ion-progress-bar { --background: transparent; --progress-background: var(--fh-gr
   display: flex; align-items: center; gap: 12px; padding: 12px 10px 12px 12px;
   border-radius: 20px; background: #fff; box-shadow: inset 0 0 0 1px rgba(226, 194, 198, 0.7);
   cursor: pointer;
-  &.pausado { opacity: 0.6; .info strong { text-decoration: line-through; } }
+  &.pausado { .icono, .info strong, .info small { opacity: 0.55; } .info strong { text-decoration: line-through; } }
+  &.por-subir { box-shadow: inset 0 0 0 1.5px #c7781a; background: #fffaf3; }
 }
 .icono {
   flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px;
@@ -60,7 +89,10 @@ ion-progress-bar { --background: transparent; --progress-background: var(--fh-gr
   flex: 1; min-width: 0;
   strong { display: block; font-size: 16px; font-weight: 800; overflow-wrap: anywhere; }
   small { display: block; margin-top: 2px; color: var(--fh-mauve); font-size: 13px; font-weight: 600; }
-  .desc { font-weight: 500; }
+}
+.pendiente {
+  display: inline-flex; align-items: center; gap: 4px; margin-top: 6px; padding: 2px 8px; border-radius: 999px;
+  background: rgba(199, 120, 26, 0.14); color: #9a5a0f; font-size: 12px; font-weight: 800;
 }
 ion-toggle { flex: none; --track-background-checked: var(--fh-indigo); }
 .borrar {

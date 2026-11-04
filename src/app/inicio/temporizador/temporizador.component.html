@@ -1,0 +1,37 @@
+<div class="temporizador" [class.urgente]="urgente" [class.terminado]="estado === 'terminado'">
+  <p class="titulo"><ion-icon name="timer-outline"></ion-icon> Descanso entre series</p>
+
+  <div class="duraciones" role="group" aria-label="Duración del descanso">
+    <button *ngFor="let s of opciones" [class.elegido]="base === s" (click)="elegir(s)">
+      {{ s < 60 ? s + ' s' : s / 60 + ' min' }}
+    </button>
+  </div>
+
+  <!-- Anillo animado: el trazo se "vacía" conforme pasa el tiempo -->
+  <div class="reloj">
+    <svg viewBox="0 0 120 120" aria-hidden="true">
+      <circle class="fondo" cx="60" cy="60" [attr.r]="radio" />
+      <circle class="avance" cx="60" cy="60" [attr.r]="radio"
+              [attr.stroke-dasharray]="circunferencia"
+              [attr.stroke-dashoffset]="desfase" />
+    </svg>
+    <div class="centro" aria-live="polite">
+      <span *ngIf="estado !== 'terminado'" class="tiempo" [class.late]="urgente">{{ texto }}</span>
+      <span *ngIf="estado === 'terminado'" class="listo">¡A darle!</span>
+      <small>{{ estado === 'corriendo' ? 'descansando' : estado === 'pausado' ? 'en pausa' : estado === 'terminado' ? 'siguiente serie' : 'listo' }}</small>
+    </div>
+  </div>
+
+  <div class="controles">
+    <button class="redondo" (click)="reiniciar()" aria-label="Reiniciar">
+      <ion-icon name="refresh-outline"></ion-icon>
+    </button>
+    <button class="principal" *ngIf="estado !== 'corriendo'" (click)="iniciar()">
+      <ion-icon name="play"></ion-icon> {{ estado === 'pausado' ? 'Seguir' : estado === 'terminado' ? 'Otra vez' : 'Iniciar' }}
+    </button>
+    <button class="principal" *ngIf="estado === 'corriendo'" (click)="pausar()">
+      <ion-icon name="pause"></ion-icon> Pausa
+    </button>
+    <button class="redondo" (click)="agregar15()" aria-label="Agregar 15 segundos">+15</button>
+  </div>
+</div>

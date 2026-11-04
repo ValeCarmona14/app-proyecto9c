@@ -9,6 +9,7 @@ import { from, switchMap, tap, catchError, throwError, timeout } from 'rxjs';
 import { ServidorService } from './servidor.service';
 import { AuthService } from './auth.service';
 import { LoadingService } from './loading.service';
+import { ConexionService } from './conexion.service';
 import { RegistroPeticion } from './peticion.model';
 
 /** Carpeta de la API REST dentro de htdocs (XAMPP). */
@@ -35,6 +36,7 @@ export const apiInterceptor: HttpInterceptorFn = (req, next) => {
   const origen = inject(ServidorService);
   const auth = inject(AuthService);
   const loading = inject(LoadingService);
+  const estadoRed = inject(ConexionService);
 
   return from(origen.conexion()).pipe(
     switchMap(conexion => {
@@ -72,10 +74,13 @@ export const apiInterceptor: HttpInterceptorFn = (req, next) => {
               duracionMs: Date.now() - inicio,
             };
             origen.guardarPeticion(registro);
+            estadoRed.reportarExito();
           }
         }),
         catchError((err: unknown) => {
           const http = err instanceof HttpErrorResponse ? err : null;
+          // Sin respuesta del servidor (status 0 o tiempo agotado) = problema de conexión
+          if (http?.status) estadoRed.reportarExito(); else estadoRed.reportarFallo();
           const registro: RegistroPeticion = {
             ...base,
             exito: false,

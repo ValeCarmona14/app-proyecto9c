@@ -3,9 +3,10 @@ import { BehaviorSubject } from 'rxjs';
 import { AuthService } from './auth.service';
 import { HttpService } from './http.service';
 import { PeticionError, RegistroPeticion } from './peticion.model';
+import { ConexionService } from './conexion.service';
 
 /** Tipos de dato que guardamos por día. */
-export type TipoRegistro = 'habitos' | 'entreno' | 'diario' | 'habitos_lista';
+export type TipoRegistro = 'habitos' | 'entreno' | 'diario' | 'habitos_lista' | 'ubicacion';
 
 /** Un registro = lo que guardaste de un tipo en una fecha. */
 interface Registro {
@@ -21,6 +22,15 @@ export type EstadoSync = 'al-dia' | 'pendiente' | 'sin-conexion' | 'sincronizand
 export interface Habito { id: string; nombre: string; icono: string; }
 export interface Ejercicio { id: string; nombre: string; series: number; reps: number; kg: number; }
 export interface Diario { texto: string; animo: string; }
+/** Un lugar donde entrenaste (geolocalización). Puede haber varios por día. */
+export interface LugarEntreno {
+  id: string;
+  lat: number;
+  lng: number;
+  precision: number; // metros
+  hora: number;      // milisegundos
+  nota: string;      // p. ej. "Gym Sport City" (opcional)
+}
 
 const HABITOS_INICIALES: Habito[] = [
   { id: 'agua', nombre: 'Tomar 2 L de agua', icono: 'water-outline' },
@@ -47,8 +57,15 @@ export class DatosService {
 
   private sincronizandoAhora = false;
 
-  constructor(private auth: AuthService, private http: HttpService, private zone: NgZone) {
-    window.addEventListener('online', () => this.zone.run(() => this.sincronizar()));
+  constructor(
+    private auth: AuthService,
+    private http: HttpService,
+    private zone: NgZone,
+    private conexion: ConexionService,
+  ) {
+    // Recuperación de conexión: ConexionService avisa cuando el servidor vuelve a
+    // responder (después de recuperar el internet o de que XAMPP se encienda otra vez).
+    this.conexion.recuperada$.subscribe(() => this.zone.run(() => this.sincronizar()));
     window.addEventListener('offline', () => this.zone.run(() => this.estado$.next('sin-conexion')));
   }
 
@@ -113,6 +130,22 @@ export class DatosService {
     this.guardar(fecha, 'diario', d);
   }
 
+  /** Lugares donde entrenaste ese día (tipo "ubicacion", se sincroniza como los demás). */
+  lugares(fecha: string): LugarEntreno[] {
+    return this.leer<LugarEntreno[]>(fecha, 'ubicacion', []);
+  }
+  guardarLugares(fecha: string, lista: LugarEntreno[]) {
+    this.guardar(fecha, 'ubicacion', lista);
+  }
+
+  /** Todos los lugares guardados, del más reciente al más antiguo (para el mapa). */
+  todosLosLugares(): Array<LugarEntreno & { fecha: string }> {
+    return Object.values(this.leerTodo())
+      .filter(r => r.tipo === 'ubicacion' && Array.isArray(r.contenido))
+      .flatMap(r => (r.contenido as LugarEntreno[]).map(l => ({ ...l, fecha: r.fecha })))
+      .sort((a, b) => b.hora - a.hora);
+  }
+
   /** Qué días de un mes tienen algo registrado (para los puntitos del calendario). */
   diasConActividad(anio: number, mes: number): Set<string> {
     const prefijo = `${anio}-${String(mes + 1).padStart(2, '0')}-`;
@@ -123,7 +156,8 @@ export class DatosService {
       const tieneAlgo =
         (r.tipo === 'habitos' && Object.values(c || {}).some(Boolean)) ||
         (r.tipo === 'entreno' && c?.length > 0) ||
-        (r.tipo === 'diario' && (c?.texto?.trim() || c?.animo));
+        (r.tipo === 'diario' && (c?.texto?.trim() || c?.animo)) ||
+        (r.tipo === 'ubicacion' && c?.length > 0);
       if (tieneAlgo) dias.add(r.fecha);
     }
     return dias;

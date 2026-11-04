@@ -1,10 +1,14 @@
-import { ChangeDetectorRef, Component, Input, OnDestroy, OnInit } from '@angular/core';
-import { ModalController } from '@ionic/angular/lazy';
+import { ChangeDetectorRef, Component, Input, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { ModalController, ToastController } from '@ionic/angular/lazy';
+import { Router } from '@angular/router';
 import { Subscription } from 'rxjs';
-import { DatosService, Diario, Ejercicio, Habito } from '../../services/datos.service';
+import { DatosService, Diario, Ejercicio, Habito, LugarEntreno } from '../../services/datos.service';
+import { UbicacionService, distanciaMetros } from '../../services/ubicacion.service';
 import { Frase, fraseDelDia } from '../../services/frases';
 import { aISO, nuevoId } from '../../services/utiles';
 import { registrarIconos } from '../../services/iconos';
+import { SonidosService } from '../../services/sonidos.service';
+import { ConfetiComponent } from '../confeti/confeti.component';
 
 type Vista = 'tarjetas' | 'habitos' | 'entreno' | 'diario' | 'frase';
 
@@ -32,6 +36,10 @@ export class DiaComponent implements OnInit, OnDestroy {
   ejercicios: Ejercicio[] = [];
   nuevoEj = { nombre: '', series: 3, reps: 10, kg: 0 };
 
+  /** Geolocalización: dónde entrenaste este día. */
+  lugares: LugarEntreno[] = [];
+  buscandoUbicacion = false;
+
   diario: Diario = { texto: '', animo: '' };
   guardandoDiario = false;
   readonly animos = [
@@ -46,10 +54,27 @@ export class DiaComponent implements OnInit, OnDestroy {
   private desplazamientoFrase = 0;
   animarFrase = false;
 
+  // ---------- multimedia ----------
+  @ViewChild('confeti') confeti?: ConfetiComponent;
+  /** Hábito recién marcado (para la animación de "pop"). */
+  recien: string | null = null;
+  /** Muestra el aviso de "¡Cumpliste todos tus hábitos!". */
+  celebrando = false;
+  private tRecien: any;
+  private tFestejo: any;
+
   private sub?: Subscription;
   private tDiario: any;
 
-  constructor(private datos: DatosService, private modalCtrl: ModalController, private cdr: ChangeDetectorRef) {
+  constructor(
+    private datos: DatosService,
+    private modalCtrl: ModalController,
+    private cdr: ChangeDetectorRef,
+    private sonidos: SonidosService,
+    private ubicacion: UbicacionService,
+    private toastCtrl: ToastController,
+    private router: Router,
+  ) {
     registrarIconos();
   }
 
@@ -69,6 +94,8 @@ export class DiaComponent implements OnInit, OnDestroy {
 
   ngOnDestroy() {
     this.sub?.unsubscribe();
+    clearTimeout(this.tRecien);
+    clearTimeout(this.tFestejo);
     if (this.tDiario) {
       clearTimeout(this.tDiario);
       this.datos.guardarDiario(this.fecha, this.diario);
@@ -79,6 +106,7 @@ export class DiaComponent implements OnInit, OnDestroy {
     this.habitos = this.datos.habitos();
     this.hechos = { ...this.datos.habitosHechos(this.fecha) };
     this.ejercicios = this.datos.entreno(this.fecha);
+    this.lugares = this.datos.lugares(this.fecha);
     if (!conservarDiario) this.diario = { ...this.datos.diario(this.fecha) };
   }
 
@@ -96,13 +124,39 @@ export class DiaComponent implements OnInit, OnDestroy {
   get hechosCount() { return this.habitos.filter(h => this.hechos[h.id]).length; }
   get porcentaje() { return this.habitos.length ? Math.round((this.hechosCount / this.habitos.length) * 100) : 0; }
   get volumen() { return this.ejercicios.reduce((t, e) => t + e.series * e.reps * e.kg, 0); }
+  get diaCompleto() { return this.habitos.length > 0 && this.hechosCount === this.habitos.length; }
+  get silenciado() { return this.sonidos.silenciado; }
   get palabras() { return this.diario.texto.trim() ? this.diario.texto.trim().split(/\s+/).length : 0; }
 
   // ---------- hábitos ----------
   alternarHabito(id: string) {
+    const estabaCompleto = this.diaCompleto;
     this.hechos[id] = !this.hechos[id];
     this.datos.guardarHabitosHechos(this.fecha, this.hechos);
+
+    if (this.hechos[id]) {
+      // Animación de "pop" en la fila + sonido corto
+      this.recien = null;
+      requestAnimationFrame(() => { this.recien = id; this.cdr.markForCheck(); });
+      clearTimeout(this.tRecien);
+      this.tRecien = setTimeout(() => { this.recien = null; this.cdr.markForCheck(); }, 600);
+      this.sonidos.clic();
+    }
+
+    // ¿Se acaba de completar el día? -> confeti + fanfarria + vibración
+    if (!estabaCompleto && this.diaCompleto) this.celebrar();
+    if (!this.diaCompleto) this.celebrando = false;
   }
+
+  private celebrar() {
+    this.celebrando = true;
+    this.sonidos.logro();
+    this.confeti?.lanzar();
+    clearTimeout(this.tFestejo);
+    this.tFestejo = setTimeout(() => { this.celebrando = false; this.cdr.markForCheck(); }, 4000);
+  }
+
+  alternarSonido() { this.sonidos.alternarSilencio(); }
   agregarHabito() {
     const nombre = this.nuevoHabito.trim();
     if (!nombre) return;
@@ -133,6 +187,54 @@ export class DiaComponent implements OnInit, OnDestroy {
   borrarEjercicio(id: string) {
     this.ejercicios = this.ejercicios.filter(e => e.id !== id);
     this.datos.guardarEntreno(this.fecha, this.ejercicios);
+  }
+
+  // ---------- dónde entrenaste (geolocalización) ----------
+  /** Pide permiso si hace falta, lee el GPS y guarda el punto en este día. */
+  async guardarUbicacion() {
+    if (!this.esHoy || this.buscandoUbicacion) return;
+    this.buscandoUbicacion = true;
+    this.cdr.markForCheck();
+    const p = await this.ubicacion.obtenerConPermiso();
+    this.buscandoUbicacion = false;
+    this.cdr.markForCheck();
+    if (!p) return; // el servicio ya explicó el error (permiso, GPS apagado...)
+
+    if (this.lugares.some(l => distanciaMetros(l, p) < 150)) {
+      return this.aviso('Ya tenías guardado este lugar hoy 👍');
+    }
+    // Si estás donde ya entrenaste otro día, reutilizamos su nombre
+    const conocido = this.datos.todosLosLugares().find(l => l.nota && distanciaMetros(l, p) < 150);
+    this.lugares = [...this.lugares, {
+      id: nuevoId(),
+      lat: Number(p.lat.toFixed(6)),
+      lng: Number(p.lng.toFixed(6)),
+      precision: p.precision,
+      hora: p.hora,
+      nota: conocido?.nota ?? '',
+    }];
+    this.datos.guardarLugares(this.fecha, this.lugares);
+    this.sonidos.clic();
+    this.aviso(conocido ? `Guardado: ${conocido.nota}` : 'Ubicación guardada en tu entrenamiento de hoy');
+  }
+
+  borrarLugar(id: string) {
+    this.lugares = this.lugares.filter(l => l.id !== id);
+    this.datos.guardarLugares(this.fecha, this.lugares);
+  }
+
+  async verMapa() {
+    await this.modalCtrl.dismiss();
+    this.router.navigateByUrl('/lugares');
+  }
+
+  horaCorta(ms: number) {
+    return new Date(ms).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
+  }
+
+  private async aviso(message: string) {
+    const t = await this.toastCtrl.create({ message, duration: 2200, position: 'bottom' });
+    await t.present();
   }
 
   // ---------- diario ----------

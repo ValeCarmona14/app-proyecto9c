@@ -9,7 +9,10 @@ import {
   apertureOutline, calendarOutline, cameraOutline, chevronDownOutline, codeSlashOutline, documentOutline,
   flashOutline, imagesOutline, informationCircleOutline, locationOutline, lockClosedOutline,
   personOutline, resizeOutline, scanOutline, sunnyOutline, timerOutline,
+  addOutline, listOutline, nutritionOutline, speedometerOutline,
+  pause, play, trophyOutline, volumeHighOutline, volumeMuteOutline,
   bluetoothOutline, closeCircleOutline, downloadOutline, phonePortraitOutline, radioOutline,
+  locateOutline, mapOutline, navigateOutline, warningOutline,
 } from 'ionicons/icons';
 
 /**
@@ -18,6 +21,10 @@ import {
  */
 export function registrarIconos() {
   addIcons({
+    'add-outline': addOutline,
+    'list-outline': listOutline,
+    'nutrition-outline': nutritionOutline,
+    'speedometer-outline': speedometerOutline,
     'alert-circle-outline': alertCircleOutline,
     'checkmark-circle-outline': checkmarkCircleOutline,
     'copy-outline': copyOutline,
@@ -67,11 +74,22 @@ export function registrarIconos() {
     'scan-outline': scanOutline,
     'sunny-outline': sunnyOutline,
     'timer-outline': timerOutline,
+    // Multimedia: temporizador de descanso, sonidos y celebración
+    'pause': pause,
+    'play': play,
+    'trophy-outline': trophyOutline,
+    'volume-high-outline': volumeHighOutline,
+    'volume-mute-outline': volumeMuteOutline,
     // Compartir por Bluetooth
     'bluetooth-outline': bluetoothOutline,
     'close-circle-outline': closeCircleOutline,
     'download-outline': downloadOutline,
     'phone-portrait-outline': phonePortraitOutline,
     'radio-outline': radioOutline,
+    // Geolocalización y mapa
+    'locate-outline': locateOutline,
+    'map-outline': mapOutline,
+    'navigate-outline': navigateOutline,
+    'warning-outline': warningOutline,
   });
 }

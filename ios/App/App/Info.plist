@@ -47,5 +47,7 @@
 	</array>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>FitHábitos usa tu ubicación para guardar dónde entrenaste y mostrarlo en tu mapa.</string>
 </dict>
 </plist>

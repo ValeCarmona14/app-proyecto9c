@@ -10,6 +10,9 @@
         <ion-icon [name]="errorSync && estado !== 'sincronizando' ? 'alert-circle-outline' : iconoEstado[estado]"></ion-icon>
         <span>{{ errorSync && estado !== 'sincronizando' ? 'Error · ver' : textoEstado[estado] }}</span>
       </button>
+      <ion-button routerLink="/lugares" aria-label="Dónde entreno (mapa)">
+        <ion-icon slot="icon-only" name="map-outline"></ion-icon>
+      </ion-button>
       <ion-button routerLink="/progreso" aria-label="Ver mi progreso">
         <ion-icon slot="icon-only" name="stats-chart-outline"></ion-icon>
       </ion-button>

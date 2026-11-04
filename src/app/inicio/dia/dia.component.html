@@ -1,4 +1,7 @@
 <ion-content class="hoja">
+  <!-- Lluvia de confeti al completar todos los hábitos -->
+  <app-confeti #confeti></app-confeti>
+
   <header class="encabezado">
     <button *ngIf="vista !== 'tarjetas'" class="atras" (click)="volver()" aria-label="Volver a las tarjetas">
       <ion-icon name="arrow-back"></ion-icon>
@@ -7,6 +10,10 @@
       <p class="semana">{{ esHoy ? 'Hoy, ' + diaSemana : diaSemana }}</p>
       <h2>{{ diaNumero }} de {{ mesNombre }}</h2>
     </div>
+    <button class="sonido" (click)="alternarSonido()" [attr.aria-label]="silenciado ? 'Activar sonidos' : 'Silenciar sonidos'"
+            [attr.aria-pressed]="silenciado">
+      <ion-icon [name]="silenciado ? 'volume-mute-outline' : 'volume-high-outline'"></ion-icon>
+    </button>
     <button class="cerrar" (click)="cerrar()" aria-label="Cerrar"><ion-icon name="close"></ion-icon></button>
   </header>
 
@@ -16,13 +23,14 @@
       <div class="ico"><ion-icon name="checkmark-done-outline"></ion-icon></div>
       <strong>Hábitos</strong>
       <span>{{ hechosCount }} de {{ habitos.length }} cumplidos</span>
+      <span *ngIf="diaCompleto" class="medalla"><ion-icon name="trophy-outline"></ion-icon> ¡Día completo!</span>
       <div class="barrita"><div [style.width.%]="porcentaje"></div></div>
     </button>
 
     <button class="t t-entreno" (click)="abrir('entreno')" style="--i: 1">
       <div class="ico"><ion-icon name="barbell-outline"></ion-icon></div>
       <strong>Entrenamiento</strong>
-      <span>{{ ejercicios.length ? ejercicios.length + ' ejercicio(s), ' + volumen + ' kg' : 'Sin registrar' }}</span>
+      <span>{{ ejercicios.length ? ejercicios.length + ' ejercicio(s), ' + volumen + ' kg' : 'Sin registrar' }}{{ lugares.length ? ' · 📍 ' + (lugares[0].nota || 'lugar guardado') : '' }}</span>
     </button>
 
     <button class="t t-diario" (click)="abrir('diario')" style="--i: 2">
@@ -40,13 +48,18 @@
 
   <!-- ===================== HÁBITOS ===================== -->
   <section *ngIf="vista === 'habitos'" class="panel">
-    <div class="progreso">
+    <div class="progreso" [class.completo]="diaCompleto">
       <div class="barra-grande"><div [style.width.%]="porcentaje"></div></div>
       <span>{{ porcentaje }}%</span>
     </div>
 
+    <div *ngIf="celebrando" class="festejo" role="status">
+      <ion-icon name="trophy-outline"></ion-icon>
+      <div><strong>¡Cumpliste todos tus hábitos!</strong><span>Así se construye una racha.</span></div>
+    </div>
+
     <ul class="lista-habitos">
-      <li *ngFor="let h of habitos; trackBy: porId" [class.hecho]="hechos[h.id]">
+      <li *ngFor="let h of habitos; trackBy: porId" [class.hecho]="hechos[h.id]" [class.pop]="recien === h.id">
         <button class="check" (click)="alternarHabito(h.id)" [attr.aria-pressed]="!!hechos[h.id]">
           <span class="circulo"><ion-icon name="checkmark"></ion-icon></span>
           <ion-icon class="icono" [name]="h.icono"></ion-icon>
@@ -94,6 +107,32 @@
       </li>
     </ul>
     <p *ngIf="ejercicios.length" class="total">Volumen total: <strong>{{ volumen }} kg</strong></p>
+
+    <!-- Geolocalización: dónde entrenaste este día -->
+    <div class="donde">
+      <div class="donde-titulo">
+        <ion-icon name="location-outline"></ion-icon>
+        <strong>¿Dónde entrenaste?</strong>
+        <button type="button" class="link" (click)="verMapa()">Ver mapa</button>
+      </div>
+      <ul *ngIf="lugares.length" class="lista-lugares">
+        <li *ngFor="let l of lugares; trackBy: porId">
+          <div>
+            <strong>{{ l.nota || 'Lugar de entreno' }} · {{ horaCorta(l.hora) }}</strong>
+            <span>{{ l.lat | number: '1.6-6' }}, {{ l.lng | number: '1.6-6' }} (± {{ l.precision }} m)</span>
+          </div>
+          <button (click)="borrarLugar(l.id)" aria-label="Borrar ubicación"><ion-icon name="trash-outline"></ion-icon></button>
+        </li>
+      </ul>
+      <button *ngIf="esHoy" type="button" class="secundario" (click)="guardarUbicacion()" [disabled]="buscandoUbicacion">
+        <ion-spinner *ngIf="buscandoUbicacion" name="crescent"></ion-spinner>
+        {{ buscandoUbicacion ? 'Buscando señal GPS…' : (lugares.length ? 'Guardar otro lugar' : 'Guardar mi ubicación actual') }}
+      </button>
+      <p *ngIf="!esHoy && !lugares.length" class="vacio">La ubicación solo se puede guardar el mismo día que entrenas.</p>
+    </div>
+
+    <!-- Multimedia: temporizador de descanso con anillo animado, sonido y vibración -->
+    <app-temporizador></app-temporizador>
   </section>
 
   <!-- ===================== DIARIO ===================== -->

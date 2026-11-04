@@ -1,0 +1,181 @@
+:host { --ancho: min(94vw, 780px); }
+
+ion-content { --background: var(--fh-paper); --color: var(--fh-amethyst); }
+
+.barra {
+  --background: var(--fh-paper);
+  --color: var(--fh-indigo);
+  padding: 0 8px;
+}
+
+/* Mismo título grande que "progreso" */
+.titulo {
+  max-width: var(--ancho);
+  margin: 4px auto 0;
+  padding: 0 20px;
+  h1 {
+    margin: 0;
+    font-size: clamp(48px, 13vw, 96px);
+    line-height: 0.9;
+    font-weight: 900;
+    letter-spacing: -0.05em;
+    color: var(--fh-amethyst);
+  }
+  p { margin: 8px 0 0; font-size: clamp(16px, 2.2vw, 20px); font-weight: 700; color: var(--fh-mauve); }
+}
+
+.bloque {
+  max-width: var(--ancho);
+  margin: 28px auto 0;
+  padding: 0 20px;
+
+  & + .bloque { padding-top: 24px; border-top: 2px solid var(--fh-rose); }
+  &:last-child { padding-bottom: 40px; }
+
+  header { margin-bottom: 14px; }
+  h2 { margin: 0; font-size: 24px; font-weight: 900; letter-spacing: -0.02em; color: var(--fh-amethyst); }
+  header p { margin: 6px 0 0; font-size: 14px; color: var(--fh-taupe); line-height: 1.5; }
+  header strong { color: var(--fh-indigo); font-weight: 900; }
+}
+
+/* ---------- Estado del permiso ---------- */
+.chip {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 13px; font-weight: 800;
+  background: rgba(226, 194, 198, 0.6); color: var(--fh-grape);
+  &.concedido { background: #dff3e4; color: #1f7a3a; }
+  &.aproximado { background: #fff1d6; color: #8a5a00; }
+  &.denegado, &.rechazado, &.gps-apagado, &.no-disponible { background: #fde2e2; color: #a3242b; }
+}
+
+/* ---------- Botones ---------- */
+button { font: inherit; }
+.principal {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  width: 100%; min-height: 52px;
+  border: 0; border-radius: 18px;
+  background: var(--fh-indigo); color: #fff;
+  font-size: 16px; font-weight: 800;
+  transition: transform 0.15s, opacity 0.15s;
+  &:active { transform: scale(0.98); }
+  &:disabled { opacity: 0.7; }
+  ion-icon { font-size: 20px; }
+  ion-spinner { width: 20px; height: 20px; color: #fff; }
+}
+.secundario {
+  margin-top: 10px; padding: 8px 16px;
+  border: 0; border-radius: 12px;
+  background: #fff; color: #a3242b; font-weight: 800;
+}
+
+/* ---------- Error ---------- */
+.error {
+  display: flex; gap: 12px;
+  margin-top: 14px; padding: 16px;
+  border-radius: 18px;
+  background: #fde2e2; color: #7a1a20;
+  ion-icon { font-size: 26px; flex: none; color: #a3242b; }
+  strong { display: block; font-weight: 900; }
+  span { display: block; margin-top: 4px; font-size: 14px; line-height: 1.45; }
+}
+
+/* ---------- Coordenadas ---------- */
+.coords {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 14px;
+  @media (min-width: 640px) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+.dato {
+  padding: 14px;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1.5px var(--fh-rose);
+  min-width: 0;
+  small { display: block; font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; color: var(--fh-taupe); }
+  strong {
+    display: block; margin-top: 4px;
+    font-size: 19px; font-weight: 900; color: var(--fh-indigo);
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+  }
+  span { display: block; margin-top: 2px; font-size: 13px; color: var(--fh-grape); }
+}
+
+/* ---------- Cercanía ---------- */
+.cercania {
+  display: flex; align-items: flex-start; gap: 10px;
+  margin: 14px 0 0; padding: 14px 16px;
+  border-radius: 18px;
+  background: rgba(226, 194, 198, 0.4); color: var(--fh-amethyst);
+  line-height: 1.45; font-weight: 600;
+  ion-icon { font-size: 22px; flex: none; color: var(--fh-grape); }
+  strong { color: var(--fh-indigo); }
+  &.aqui { background: #dff3e4; color: #1f5a30; ion-icon { color: #1f7a3a; } }
+}
+
+.guardar {
+  display: grid; gap: 10px;
+  margin-top: 14px;
+  input {
+    width: 100%; min-height: 48px; padding: 0 14px;
+    border: 0; border-radius: 14px;
+    background: #fff; box-shadow: inset 0 0 0 1.5px var(--fh-rose);
+    color: var(--fh-amethyst); font: inherit; font-size: 16px;
+    &:focus { outline: 2px solid var(--fh-grape); }
+  }
+}
+
+/* ---------- Mapa ---------- */
+.mapa-caja {
+  position: relative;
+  border-radius: 22px;
+  overflow: hidden;
+  box-shadow: inset 0 0 0 1.5px var(--fh-rose);
+}
+.mapa { height: min(60vh, 420px); width: 100%; background: #efe6e8; z-index: 0; }
+.sin-mapa {
+  position: absolute; left: 12px; right: 12px; bottom: 12px; z-index: 500;
+  display: flex; align-items: center; gap: 8px;
+  padding: 10px 14px; border-radius: 14px;
+  background: rgba(47, 1, 71, 0.85); color: #fff;
+  font-size: 14px; font-weight: 600;
+  ion-icon { font-size: 20px; flex: none; }
+}
+.leyenda-mapa {
+  display: flex; flex-wrap: wrap; gap: 16px;
+  margin-top: 10px; font-size: 14px; font-weight: 600; color: var(--fh-grape);
+  span { display: inline-flex; align-items: center; gap: 6px; }
+  .punto { width: 14px; height: 14px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.15); }
+  .yo { background: #3a86ff; }
+  .lugar { background: #9c528b; }
+}
+
+/* ---------- Historial ---------- */
+.historial {
+  list-style: none; margin: 0; padding: 0;
+  li {
+    display: flex; align-items: center; gap: 8px;
+    & + li { border-top: 1px solid rgba(226, 194, 198, 0.7); }
+  }
+  .ver {
+    flex: 1; min-width: 0;
+    display: flex; align-items: flex-start; gap: 12px;
+    padding: 12px 0;
+    border: 0; background: transparent; text-align: left; color: inherit;
+    ion-icon { font-size: 22px; flex: none; color: var(--fh-grape); margin-top: 2px; }
+    strong { display: block; font-weight: 800; }
+    span { display: block; font-size: 13px; color: var(--fh-taupe); margin-top: 2px; }
+    .mono { font-variant-numeric: tabular-nums; }
+  }
+  .borrar {
+    width: 40px; height: 40px; flex: none;
+    border: 0; border-radius: 12px;
+    background: transparent; color: var(--fh-mauve); font-size: 20px;
+    display: grid; place-items: center;
+  }
+}

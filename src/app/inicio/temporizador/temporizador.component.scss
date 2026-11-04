@@ -1,0 +1,92 @@
+.temporizador {
+  margin-top: 18px;
+  padding: 18px 16px 20px;
+  border-radius: 24px;
+  background: var(--fh-amethyst);
+  color: #fff;
+  text-align: center;
+  animation: entra 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.25) both;
+}
+@keyframes entra { from { opacity: 0; transform: translateY(14px) scale(0.96); } }
+
+.titulo {
+  margin: 0 0 12px;
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  font-weight: 800; color: var(--fh-rose);
+  ion-icon { font-size: 20px; }
+}
+
+.duraciones {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+  button {
+    padding: 9px 0; border: 0; border-radius: 12px;
+    background: rgba(255, 255, 255, 0.1); color: #fff;
+    font: inherit; font-size: 14px; font-weight: 700;
+    transition: background 0.2s, transform 0.2s;
+    &.elegido { background: var(--fh-rose); color: var(--fh-amethyst); transform: translateY(-2px); }
+    &:active { transform: scale(0.94); }
+  }
+}
+
+/* ---------- Anillo ---------- */
+.reloj {
+  position: relative;
+  width: min(220px, 62vw);
+  aspect-ratio: 1;
+  margin: 18px auto 14px;
+  svg { width: 100%; height: 100%; transform: rotate(-90deg); } // el anillo empieza arriba
+  circle { fill: none; stroke-width: 9; }
+  .fondo { stroke: rgba(255, 255, 255, 0.12); }
+  .avance {
+    stroke: var(--fh-rose);
+    stroke-linecap: round;
+    transition: stroke-dashoffset 0.1s linear, stroke 0.3s;
+  }
+}
+.centro {
+  position: absolute; inset: 0;
+  display: grid; place-content: center; gap: 2px;
+  .tiempo {
+    font-size: clamp(40px, 13vw, 52px); font-weight: 900; letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums;
+  }
+  /* Late una vez por segundo durante la cuenta final */
+  .late { animation: latido 1s ease-in-out infinite; color: #ffd6dc; }
+  .listo { font-size: 30px; font-weight: 900; color: var(--fh-rose); animation: pop 0.5s cubic-bezier(0.3, 1.6, 0.5, 1); }
+  small { font-size: 13px; color: var(--fh-taupe); }
+}
+@keyframes latido { 0%, 100% { transform: scale(1); } 15% { transform: scale(1.14); } 40% { transform: scale(1); } }
+@keyframes pop { from { transform: scale(0.3); opacity: 0; } }
+
+.urgente .reloj .avance { stroke: #ff8fa3; }
+.urgente .reloj { animation: brillo 1s ease-in-out infinite; }
+@keyframes brillo { 50% { filter: drop-shadow(0 0 14px rgba(255, 143, 163, 0.7)); } }
+
+.terminado .reloj { animation: sacudir 0.5s ease-in-out 2; }
+@keyframes sacudir {
+  20% { transform: rotate(-6deg); } 40% { transform: rotate(6deg); }
+  60% { transform: rotate(-4deg); } 80% { transform: rotate(4deg); }
+}
+
+/* ---------- Botones ---------- */
+.controles {
+  display: flex; align-items: center; justify-content: center; gap: 12px;
+  button { border: 0; font: inherit; font-weight: 800; transition: transform 0.15s; &:active { transform: scale(0.92); } }
+  .redondo {
+    width: 52px; height: 52px; border-radius: 50%;
+    background: rgba(255, 255, 255, 0.12); color: #fff; font-size: 16px;
+    display: grid; place-items: center;
+    ion-icon { font-size: 22px; }
+  }
+  .principal {
+    min-width: 140px; height: 52px; padding: 0 22px; border-radius: 26px;
+    background: var(--fh-rose); color: var(--fh-amethyst); font-size: 17px;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  }
+}
+
+button:focus-visible { outline: 3px solid var(--fh-rose); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .temporizador, .late, .listo, .urgente .reloj, .terminado .reloj { animation: none !important; }
+}

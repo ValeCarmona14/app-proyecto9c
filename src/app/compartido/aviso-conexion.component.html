@@ -1,0 +1,29 @@
+<div class="aviso" *ngIf="visible" [ngClass]="recuperada && estado === 'en-linea' ? 'recuperada' : estado"
+     role="status" aria-live="polite">
+  <ng-container [ngSwitch]="recuperada && estado === 'en-linea' ? 'recuperada' : estado">
+    <ng-container *ngSwitchCase="'sin-internet'">
+      <ion-icon name="cloud-offline-outline"></ion-icon>
+      <div class="texto">
+        <strong>Sin conexión · modo offline</strong>
+        <span>{{ pendientes ? pendientes + ' cambio(s) guardado(s) en el teléfono' : 'Tus cambios se guardan en el teléfono' }}</span>
+      </div>
+    </ng-container>
+
+    <ng-container *ngSwitchCase="'sin-servidor'">
+      <ion-icon name="alert-circle-outline"></ion-icon>
+      <div class="texto">
+        <strong>El servidor no responde</strong>
+        <span>{{ segundos !== null ? 'Reintento en ' + segundos + ' s' : 'Reintentando…' }}{{ pendientes ? ' · ' + pendientes + ' por subir' : '' }}</span>
+      </div>
+      <button (click)="reintentar()" [disabled]="reintentando">{{ reintentando ? '…' : 'Reintentar' }}</button>
+    </ng-container>
+
+    <ng-container *ngSwitchCase="'recuperada'">
+      <ion-icon [name]="pendientes ? 'sync-outline' : 'cloud-done-outline'" [class.gira]="pendientes"></ion-icon>
+      <div class="texto">
+        <strong>Conexión recuperada</strong>
+        <span>{{ pendientes ? 'Subiendo ' + pendientes + ' cambio(s)…' : 'Todo sincronizado' }}</span>
+      </div>
+    </ng-container>
+  </ng-container>
+</div>

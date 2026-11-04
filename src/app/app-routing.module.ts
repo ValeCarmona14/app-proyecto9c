@@ -32,12 +32,25 @@ const routes: Routes = [
     canActivate: [AuthGuard],
     loadChildren: () => import('./editor-foto/editor-foto.module').then(m => m.EditorFotoPageModule),
   },
+  // Mis hábitos: CRUD con la API REST, funciona con y sin internet
+  {
+    path: 'habitos',
+    canActivate: [AuthGuard],
+    loadChildren: () => import('./habitos/habitos.module').then(m => m.HabitosPageModule),
+  },
+  // Dónde entreno: geolocalización + mapa de los lugares donde entrenaste
+  {
+    path: 'lugares',
+    canActivate: [AuthGuard],
+    loadChildren: () => import('./lugares/lugares.module').then(m => m.LugaresPageModule),
+  },
   // Origen de datos: se puede abrir desde el login (sin sesión) y desde el inicio
   {
     path: 'origen-datos',
     loadChildren: () => import('./origen-datos/origen-datos.module').then(m => m.OrigenDatosPageModule),
   },
-  // Cualquier ruta vieja (como /tabs/tab1) cae al inicio
+  // Cualquier ruta vieja (como /tabs/tab1) cae al inicio.
+  // IMPORTANTE: esta línea siempre va AL FINAL; las rutas de abajo nunca se usarían.
   { path: '**', redirectTo: 'inicio' },
 ];
 

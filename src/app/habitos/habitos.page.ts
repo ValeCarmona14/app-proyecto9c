@@ -2,12 +2,13 @@ import { ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
 import { Location } from '@angular/common';
 import { Router } from '@angular/router';
 import { AlertController, ModalController, ToastController } from '@ionic/angular/lazy';
-import { firstValueFrom, Subscription } from 'rxjs';
-import { FitHabitosApiService } from '../services/fithabitos-api.service';
+import { Subscription } from 'rxjs';
 import { LoadingService } from '../services/loading.service';
 import { ServidorService } from '../services/servidor.service';
 import { CARPETA_API_REST } from '../services/api.interceptor';
-import { ErrorApi, Habito, HabitoNuevo } from '../models/api.models';
+import { ConexionService, EstadoConexion } from '../services/conexion.service';
+import { HabitoLocal, HabitosRepositorio, ResultadoAccion } from '../services/habitos-repo.service';
+import { ErrorApi, HabitoNuevo } from '../models/api.models';
 import { RegistroPeticion } from '../services/peticion.model';
 import { ErrorPeticionComponent } from '../compartido/error-peticion.component';
 import { HabitoFormComponent } from './habito-form/habito-form.component';
@@ -15,15 +16,13 @@ import { categoria } from './categorias';
 import { registrarIconos } from '../services/iconos';
 
 /**
- * "Mis hábitos": CRUD completo contra la API REST.
+ * "Mis hábitos": funciona con y sin internet.
  *
- *   GET    /habitos       al entrar y al jalar para refrescar
- *   POST   /habitos       botón "+"
- *   PUT    /habitos/{id}  tocar un hábito y guardar el formulario
- *   PATCH  /habitos/{id}  interruptor activo / pausado
- *   DELETE /habitos/{id}  botón de basura (con confirmación)
- *
- * El loading lo pone el interceptor; aquí solo manejamos la respuesta o el error.
+ *  - Al entrar se muestra al instante lo guardado en el teléfono (persistencia local).
+ *  - Si hay conexión se consulta la API (consulta remota) y se actualiza la copia local.
+ *  - Crear (POST), editar (PUT), pausar (PATCH) y borrar (DELETE) se aplican primero en
+ *    el teléfono y se mandan a la API; sin conexión quedan en una cola.
+ *  - Cuando vuelve la conexión, HabitosRepositorio sube la cola solo (sincronización).
  */
 @Component({
   selector: 'app-habitos',
@@ -32,22 +31,36 @@ import { registrarIconos } from '../services/iconos';
   standalone: false,
 })
 export class HabitosPage implements OnInit, OnDestroy {
-  habitos: Habito[] = [];
-  /** Ya intentamos cargar al menos una vez (para no mostrar "vacío" antes de tiempo). */
+  habitos: HabitoLocal[] = [];
+  pendientes = 0;
+  sincronizando = false;
+  ultimaConsulta: number | null = null;
+  estado: EstadoConexion = 'en-linea';
+  segundosReintento: number | null = null;
+  /** Ya se intentó cargar (para no mostrar "vacío" antes de tiempo). */
   cargado = false;
-  /** Error de la última carga de la lista (muestra la tarjeta de error). */
+  /** Error al consultar el servidor cuando no hay nada guardado en el teléfono. */
   errorCarga: ErrorApi | null = null;
-  /** Última petición hecha (método, URL, estado, duración). */
   ultima: RegistroPeticion | null = null;
   urlApi = '';
-  /** Id del hábito cuyo interruptor está esperando respuesta. */
-  cambiandoId: number | null = null;
 
   readonly categoria = categoria;
-  private sub?: Subscription;
+  readonly textoEstado: Record<EstadoConexion, string> = {
+    'en-linea': 'En línea',
+    'sin-internet': 'Sin internet',
+    'sin-servidor': 'Servidor no disponible',
+  };
+  readonly iconoEstado: Record<EstadoConexion, string> = {
+    'en-linea': 'cloud-done-outline',
+    'sin-internet': 'cloud-offline-outline',
+    'sin-servidor': 'alert-circle-outline',
+  };
+
+  private subs: Subscription[] = [];
 
   constructor(
-    private api: FitHabitosApiService,
+    private repo: HabitosRepositorio,
+    readonly conexion: ConexionService,
     readonly loading: LoadingService,
     private origen: ServidorService,
     private modalCtrl: ModalController,
@@ -61,121 +74,139 @@ export class HabitosPage implements OnInit, OnDestroy {
   }
 
   ngOnInit() {
-    this.sub = this.origen.cambios$.subscribe(d => {
-      if (!d) return;
-      this.ultima = d.ultimaPeticion;
-      this.urlApi = `${ServidorService.urlBase(d.conexion)}/${CARPETA_API_REST}`;
-      this.refrescar();
-    });
+    const r = () => this.cdr.markForCheck();
+    this.subs.push(
+      this.repo.habitos$.subscribe(h => { this.habitos = h; r(); }),
+      this.repo.pendientes$.subscribe(n => { this.pendientes = n; r(); }),
+      this.repo.sincronizando$.subscribe(s => { this.sincronizando = s; r(); }),
+      this.repo.ultimaConsulta$.subscribe(u => { this.ultimaConsulta = u; r(); }),
+      this.conexion.estado$.subscribe(e => { this.estado = e; r(); }),
+      this.conexion.segundosReintento$.subscribe(s => { this.segundosReintento = s; r(); }),
+      // Cambios que el servidor rechazó durante una sincronización en segundo plano
+      this.repo.avisos$.subscribe(avisos => {
+        if (!avisos.length) return;
+        this.repo.limpiarAvisos();
+        avisos.forEach(a => this.avisoError({ status: 400, mensaje: a }));
+      }),
+      // Al terminar una sincronización automática, la lista ya está al día
+      this.conexion.recuperada$.subscribe(() => { this.errorCarga = null; r(); }),
+      this.origen.cambios$.subscribe(d => {
+        if (!d) return;
+        this.ultima = d.ultimaPeticion;
+        this.urlApi = `${ServidorService.urlBase(d.conexion)}/${CARPETA_API_REST}`;
+        r();
+      }),
+    );
     this.origen.leer();
-    this.cargar();
+    this.repo.cargarLocal(); // 1. lo del teléfono, al instante
+    this.cargar();           // 2. lo del servidor, si se puede
   }
 
   ngOnDestroy() {
-    this.sub?.unsubscribe();
+    this.subs.forEach(s => s.unsubscribe());
   }
 
   get activos(): number {
     return this.habitos.filter(h => h.activo).length;
   }
 
-  // ======================= GET =======================
+  // ======================= CONSULTA REMOTA (GET) =======================
 
-  /** Carga la lista. Desde el refresher no se muestra el loading (ya hay spinner). */
+  /** Sube lo pendiente y consulta el servidor. Sin conexión, se queda con lo local. */
   async cargar(evento?: CustomEvent) {
     try {
-      this.habitos = await firstValueFrom(this.api.listarHabitos(evento ? null : 'Cargando hábitos…'));
-      this.errorCarga = null;
+      if (!this.conexion.enLinea) await this.conexion.verificar();
+      if (this.conexion.enLinea) {
+        // La primera vez (sin nada guardado) se muestra el loading; después se actualiza en silencio
+        const mensaje = evento || this.repo.tieneDatosLocales ? null : 'Cargando hábitos…';
+        await this.repo.sincronizar(mensaje);
+        this.errorCarga = null;
+      } else if (evento) {
+        this.aviso('Sin conexión: se muestran los datos guardados en el teléfono.', 'cloud-offline-outline');
+      }
     } catch (e) {
-      this.errorCarga = this.comoError(e);
-      if (this.habitos.length) this.avisoError(this.errorCarga);
+      const err = this.comoError(e);
+      if (this.repo.tieneDatosLocales) {
+        if (evento) this.avisoError(err);
+      } else {
+        this.errorCarga = err;
+      }
     } finally {
       this.cargado = true;
       (evento?.target as HTMLIonRefresherElement | undefined)?.complete();
-      this.refrescar();
+      this.cdr.markForCheck();
     }
   }
 
   // ======================= POST / PUT =======================
 
-  async abrirFormulario(habito: Habito | null = null) {
-    const modal = await this.modalCtrl.create({
-      component: HabitoFormComponent,
-      componentProps: { habito },
-    });
+  async abrirFormulario(habito: HabitoLocal | null = null) {
+    const modal = await this.modalCtrl.create({ component: HabitoFormComponent, componentProps: { habito } });
     await modal.present();
     const { data, role } = await modal.onDidDismiss<HabitoNuevo>();
     if (role !== 'guardar' || !data) return;
 
-    try {
-      if (habito) {
-        const actualizado = await firstValueFrom(this.api.editarHabito(habito.id, data));
-        this.habitos = this.habitos.map(h => (h.id === actualizado.id ? actualizado : h));
-        this.aviso(`"${actualizado.nombre}" se actualizó (PUT 200).`);
-      } else {
-        const nuevo = await firstValueFrom(this.api.crearHabito(data));
-        this.habitos = [nuevo, ...this.habitos];
-        this.aviso(`"${nuevo.nombre}" se creó con id ${nuevo.id} (POST 201).`);
-      }
-    } catch (e) {
-      this.avisoError(this.comoError(e));
+    if (habito) {
+      const r = await this.repo.editar(habito.id, data);
+      this.informar(r, `"${data.nombre}" se actualizó (PUT 200).`);
+    } else {
+      const r = await this.repo.crear(data);
+      this.informar(r, `"${data.nombre}" se creó con id ${r.habito?.id} (POST 201).`);
     }
-    this.refrescar();
   }
 
   // ======================= PATCH =======================
 
-  async cambiarActivo(habito: Habito, evento: Event) {
+  async cambiarActivo(habito: HabitoLocal, evento: Event) {
     evento.stopPropagation();
     const activo = !habito.activo;
-    // Actualización optimista: se ve el cambio al instante y se revierte si falla
-    habito.activo = activo;
-    this.cambiandoId = habito.id;
-    this.refrescar();
-    try {
-      const actualizado = await firstValueFrom(
-        this.api.actualizarHabitoParcial(habito.id, { activo }, activo ? 'Activando…' : 'Pausando…'),
-      );
-      Object.assign(habito, actualizado);
-      this.aviso(`"${habito.nombre}" ${activo ? 'activado' : 'pausado'} (PATCH 200).`);
-    } catch (e) {
-      habito.activo = !activo;
-      this.avisoError(this.comoError(e));
-    } finally {
-      this.cambiandoId = null;
-      this.refrescar();
-    }
+    const r = await this.repo.cambiarActivo(habito.id, activo, activo ? 'Activando…' : 'Pausando…');
+    this.informar(r, `"${habito.nombre}" ${activo ? 'activado' : 'pausado'} (PATCH 200).`);
   }
 
   // ======================= DELETE =======================
 
-  async eliminar(habito: Habito, evento: Event) {
+  async eliminar(habito: HabitoLocal, evento: Event) {
     evento.stopPropagation();
     const alerta = await this.alertCtrl.create({
       header: '¿Eliminar hábito?',
-      message: `Se borrará "${habito.nombre}" del servidor.`,
-      buttons: [
-        { text: 'Cancelar', role: 'cancel' },
-        { text: 'Eliminar', role: 'destructive' },
-      ],
+      message: `Se borrará "${habito.nombre}"${this.conexion.enLinea ? ' del servidor' : ' cuando vuelva la conexión'}.`,
+      buttons: [{ text: 'Cancelar', role: 'cancel' }, { text: 'Eliminar', role: 'destructive' }],
     });
     await alerta.present();
     const { role } = await alerta.onDidDismiss();
     if (role !== 'destructive') return;
+    const r = await this.repo.eliminar(habito.id);
+    this.informar(r, `"${habito.nombre}" se eliminó (DELETE 200).`);
+  }
 
+  // ======================= SINCRONIZACIÓN MANUAL =======================
+
+  async sincronizarAhora() {
+    const ok = await this.conexion.verificar();
+    if (!ok) {
+      this.aviso('Todavía no hay conexión con el servidor. Tus cambios siguen guardados en el teléfono.', 'cloud-offline-outline');
+      return;
+    }
     try {
-      await firstValueFrom(this.api.eliminarHabito(habito.id));
-      this.habitos = this.habitos.filter(h => h.id !== habito.id);
-      this.aviso(`"${habito.nombre}" se eliminó (DELETE 200).`);
+      const antes = this.pendientes;
+      await this.repo.sincronizar('Sincronizando…');
+      this.errorCarga = null;
+      this.aviso(antes ? `Listo: se subieron ${antes} cambio(s) al servidor.` : 'Todo está al día con el servidor.');
     } catch (e) {
       this.avisoError(this.comoError(e));
     }
-    this.refrescar();
   }
 
   // ======================= RESPUESTAS Y ERRORES =======================
 
-  /** Modal con todo el detalle de la última petición (cabeceras, payload, respuesta). */
+  /** Avisa si el cambio llegó al servidor, se quedó en el teléfono o fue rechazado. */
+  private informar(r: ResultadoAccion, textoOk: string) {
+    if (r.error) this.avisoError(r.error);
+    else if (r.sincronizado) this.aviso(textoOk);
+    else this.aviso('Guardado en el teléfono. Se subirá cuando vuelva la conexión.', 'cloud-upload-outline');
+  }
+
   async verDetalle() {
     const { ultimaPeticion } = await this.origen.leer();
     const modal = await this.modalCtrl.create({
@@ -196,6 +227,17 @@ export class HabitosPage implements OnInit, OnDestroy {
     this.loading.redLenta = (evento as CustomEvent).detail.checked;
   }
 
+  /** "hace 3 min", "hoy a las 14:05"… */
+  hace(ms: number | null): string {
+    if (!ms) return 'nunca';
+    const seg = Math.round((Date.now() - ms) / 1000);
+    if (seg < 60) return 'hace unos segundos';
+    if (seg < 3600) return `hace ${Math.floor(seg / 60)} min`;
+    const f = new Date(ms);
+    const hora = f.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
+    return f.toDateString() === new Date().toDateString() ? `hoy a las ${hora}` : `${f.toLocaleDateString('es-MX')} ${hora}`;
+  }
+
   volver() {
     if (window.history.length > 1) this.location.back();
     else this.router.navigateByUrl('/inicio');
@@ -204,22 +246,19 @@ export class HabitosPage implements OnInit, OnDestroy {
   private comoError(e: unknown): ErrorApi {
     const err = e as ErrorApi;
     if (!err?.status) {
-      // Esta pantalla no guarda nada offline: lo decimos claro
       return { status: 0, mensaje: 'No se pudo conectar con el servidor. Revisa XAMPP y la IP en Origen de datos.' };
     }
     return { status: err.status, mensaje: err.mensaje ?? 'Ocurrió un error inesperado' };
   }
 
-  private async aviso(mensaje: string) {
-    const t = await this.toastCtrl.create({
-      message: mensaje, duration: 2200, position: 'bottom', color: 'dark', icon: 'checkmark-circle-outline',
-    });
+  private async aviso(mensaje: string, icono = 'checkmark-circle-outline') {
+    const t = await this.toastCtrl.create({ message: mensaje, duration: 2600, position: 'bottom', color: 'dark', icon: icono });
     await t.present();
   }
 
   private async avisoError(error: ErrorApi) {
     const t = await this.toastCtrl.create({
-      message: error.status ? `${error.mensaje} (HTTP ${error.status})` : error.mensaje,
+      message: error.status && error.status !== 400 ? `${error.mensaje} (HTTP ${error.status})` : error.mensaje,
       duration: 4500,
       position: 'bottom',
       color: 'danger',
@@ -227,10 +266,5 @@ export class HabitosPage implements OnInit, OnDestroy {
       buttons: [{ text: 'Ver detalle', handler: () => { this.verDetalle(); } }],
     });
     await t.present();
-  }
-
-  /** La app no usa zone.js: avisamos a Angular que repinte. */
-  private refrescar() {
-    this.cdr.markForCheck();
   }
 }
