@@ -13,6 +13,9 @@ import {
   pause, play, trophyOutline, volumeHighOutline, volumeMuteOutline,
   bluetoothOutline, closeCircleOutline, downloadOutline, phonePortraitOutline, radioOutline,
   locateOutline, mapOutline, navigateOutline, warningOutline,
+  settingsOutline, footstepsOutline,
+  wifiOutline, timeOutline, gitBranchOutline,
+  shapesOutline, arrowUndoOutline, colorPaletteOutline,
 } from 'ionicons/icons';
 
 /**
@@ -91,5 +94,17 @@ export function registrarIconos() {
     'map-outline': mapOutline,
     'navigate-outline': navigateOutline,
     'warning-outline': warningOutline,
+    // Base local (SQLite + GraphQL)
+    'settings-outline': settingsOutline,
+    // Movimiento (acelerómetro)
+    'footsteps-outline': footstepsOutline,
+    // Contexto (reglas)
+    'wifi-outline': wifiOutline,
+    'time-outline': timeOutline,
+    'git-branch-outline': gitBranchOutline,
+    // Geocercas
+    'shapes-outline': shapesOutline,
+    'arrow-undo-outline': arrowUndoOutline,
+    'color-palette-outline': colorPaletteOutline,
   });
 }

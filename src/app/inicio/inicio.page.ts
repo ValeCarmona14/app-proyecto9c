@@ -11,6 +11,8 @@ import { RegistroPeticion } from '../services/peticion.model';
 import { ServidorService } from '../services/servidor.service';
 import { ErrorPeticionComponent } from '../compartido/error-peticion.component';
 import { FotoPerfilService } from '../services/foto-perfil.service';
+import { ContextoService } from '../services/contexto.service';
+import { Decision, Modo } from '../services/reglas-contexto';
 
 interface Celda {
   fecha: string;
@@ -59,6 +61,21 @@ export class InicioPage implements OnInit, OnDestroy {
     sincronizando: 'sync-outline',
   };
 
+  /** Decisión de las reglas de contexto (aviso arriba del calendario). */
+  decision!: Decision;
+  readonly tituloModo: Record<Modo, string> = {
+    'gimnasio-en-linea': 'Modo gimnasio',
+    'gimnasio-sin-conexion': 'Modo gimnasio sin conexión',
+    descanso: 'Modo descanso',
+    normal: 'Modo normal',
+  };
+  readonly iconoModo: Record<Modo, string> = {
+    'gimnasio-en-linea': 'barbell-outline',
+    'gimnasio-sin-conexion': 'cloud-offline-outline',
+    descanso: 'moon-outline',
+    normal: 'sunny-outline',
+  };
+
   private subs: Subscription[] = [];
   private xInicio = 0;
 
@@ -73,11 +90,13 @@ export class InicioPage implements OnInit, OnDestroy {
     private toastCtrl: ToastController,
     private origen: ServidorService,
     private fotoPerfil: FotoPerfilService,
+    private contexto: ContextoService,
   ) {
     registrarIconos();
   }
 
   ngOnInit() {
+    this.subs.push(this.contexto.decision$.subscribe(d => { this.decision = d; this.cdr.markForCheck(); }));
     this.subs.push(this.datos.estado$.subscribe(e => { this.estado = e; this.cdr.markForCheck(); }));
     this.subs.push(this.datos.error$.subscribe(r => { this.errorSync = r; this.cdr.markForCheck(); }));
     this.subs.push(this.datos.cambios$.subscribe(() => { this.armarMes(); this.cdr.markForCheck(); }));
@@ -98,6 +117,7 @@ export class InicioPage implements OnInit, OnDestroy {
     this.armarMes();
     this.cdr.markForCheck();
     this.datos.sincronizar();
+    this.contexto.iniciar();
     this.fotoPerfil.miniatura(this.auth.getUsuarioId() ?? 'local').then(a => {
       this.avatar = a;
       this.cdr.markForCheck();
@@ -218,7 +238,11 @@ export class InicioPage implements OnInit, OnDestroy {
     const hoja = await this.actionCtrl.create({
       header: this.auth.getUsuario()?.email ?? 'Tu cuenta',
       buttons: [
+        { text: 'Base local (SQLite + GraphQL)', icon: 'server-outline', handler: () => { this.router.navigateByUrl('/base-local'); } },
         { text: 'Mis hábitos (API)', icon: 'list-outline', handler: () => { this.router.navigateByUrl('/habitos'); } },
+        { text: 'Geocercas (mapa)', icon: 'shapes-outline', handler: () => { this.router.navigateByUrl('/geocercas'); } },
+        { text: 'Modo según contexto (reglas)', icon: 'git-branch-outline', handler: () => { this.router.navigateByUrl('/contexto'); } },
+        { text: 'Contador de pasos (acelerómetro)', icon: 'footsteps-outline', handler: () => { this.router.navigateByUrl('/movimiento'); } },
         { text: 'Dónde entreno (mapa)', icon: 'map-outline', handler: () => { this.router.navigateByUrl('/lugares'); } },
         { text: 'Mi perfil', icon: 'person-outline', handler: () => { this.router.navigateByUrl('/perfil'); } },
         { text: 'Editar una foto', icon: 'camera-outline', handler: () => { this.router.navigateByUrl('/editar-foto'); } },
@@ -290,6 +314,15 @@ export class InicioPage implements OnInit, OnDestroy {
       img.onerror = () => { URL.revokeObjectURL(url); reject(); };
       img.src = url;
     });
+  }
+
+  irContexto() {
+    this.router.navigateByUrl('/contexto');
+  }
+
+  /** Solo aparece cuando la regla activa (R1 o R2) habilita el check-in. */
+  checkIn() {
+    this.aviso(this.contexto.checkIn().mensaje);
   }
 
   private async aviso(msg: string) {

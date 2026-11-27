@@ -1,0 +1,114 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar class="barra">
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/inicio" text="" icon="arrow-back"></ion-back-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true">
+  <section class="titulo">
+    <h1>geocercas</h1>
+    <p>Dibuja vallas sobre el mapa uniendo nodos</p>
+  </section>
+
+  <!-- ===== Mapa conectado a la ubicación ===== -->
+  <section class="bloque">
+    <div class="estado" [class.dentro]="dentroDe.length" role="status" aria-live="polite">
+      <ion-icon [name]="dentroDe.length ? 'checkmark-circle-outline' : 'navigate-outline'"></ion-icon>
+      <span *ngIf="!ubicacionActiva">La ubicación del teléfono está apagada.</span>
+      <span *ngIf="ubicacionActiva && !posicion">Buscando tu ubicación…</span>
+      <span *ngIf="posicion && dentroDe.length">Estás dentro de <strong>{{ dentroDe[0].nombre }}</strong>{{ dentroDe.length > 1 ? ' y ' + (dentroDe.length - 1) + ' más' : '' }}</span>
+      <span *ngIf="posicion && !dentroDe.length">No estás dentro de ninguna geocerca activa · ± {{ posicion.precision }} m</span>
+      <button *ngIf="!ubicacionActiva" class="mini" (click)="activarUbicacion()">Activar</button>
+    </div>
+
+    <div class="mapa-caja" [class.editando]="borrador">
+      <div #mapa class="mapa"></div>
+      <div *ngIf="borrador" class="ayuda-mapa">
+        Toca el mapa para agregar un nodo · arrastra un nodo para moverlo
+      </div>
+      <div *ngIf="sinMapa" class="sin-mapa">
+        <ion-icon name="cloud-offline-outline"></ion-icon> Sin internet el fondo no se dibuja, pero tus geocercas sí.
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Panel: crear o editar ===== -->
+  <section class="bloque" *ngIf="borrador as b">
+    <header>
+      <h2>{{ b.id ? 'Editar geocerca' : 'Nueva geocerca' }}</h2>
+      <p>Une al menos {{ minNodos }} nodos. El último se conecta solo con el primero para cerrar la valla.</p>
+    </header>
+
+    <div class="medidas">
+      <div><strong>{{ b.nodos.length }}</strong><small>nodos</small></div>
+      <div><strong>{{ perimetro(b.nodos) }}</strong><small>perímetro</small></div>
+      <div><strong>{{ b.nodos.length >= minNodos ? area(b.nodos) : '—' }}</strong><small>área</small></div>
+    </div>
+
+    <div class="herramientas">
+      <button (click)="agregarMiUbicacion()" [disabled]="!posicion"><ion-icon name="locate-outline"></ion-icon> Nodo en mi ubicación</button>
+      <button (click)="deshacer()" [disabled]="!b.nodos.length"><ion-icon name="arrow-undo-outline"></ion-icon> Deshacer</button>
+      <button (click)="limpiarNodos()" [disabled]="!b.nodos.length"><ion-icon name="trash-outline"></ion-icon> Quitar nodos</button>
+    </div>
+
+    <label class="campo">
+      <span>Etiqueta</span>
+      <input [(ngModel)]="b.nombre" maxlength="40" placeholder="Ej. Gimnasio, Parque, Casa" />
+    </label>
+
+    <div class="campo">
+      <span>Color</span>
+      <div class="colores">
+        <button *ngFor="let c of paleta" class="color" [style.background]="c" [class.elegido]="b.color === c"
+                (click)="elegirColor(c)" [attr.aria-label]="'Color ' + c"></button>
+        <label class="color otro" [style.background]="b.color" aria-label="Otro color">
+          <input type="color" [ngModel]="b.color" (ngModelChange)="elegirColor($event)" />
+          <ion-icon name="color-palette-outline"></ion-icon>
+        </label>
+      </div>
+    </div>
+
+    <p *ngIf="error" class="error" role="alert"><ion-icon name="warning-outline"></ion-icon> {{ error }}</p>
+
+    <div class="acciones">
+      <button class="secundario" (click)="cancelar()">Cancelar</button>
+      <button class="principal" (click)="guardar()" [style.background]="b.color">
+        <ion-icon name="checkmark-circle-outline"></ion-icon> Guardar geocerca
+      </button>
+    </div>
+  </section>
+
+  <!-- ===== Lista de geocercas ===== -->
+  <section class="bloque" *ngIf="!borrador">
+    <header>
+      <h2>Mis geocercas</h2>
+      <p>Las activas se ven en el mapa y cuentan para las reglas de contexto.</p>
+    </header>
+
+    <button class="principal" (click)="nueva()"><ion-icon name="add-outline"></ion-icon> Nueva geocerca</button>
+
+    <p *ngIf="!lista.length" class="vacio">Aún no tienes geocercas. Toca “Nueva geocerca” y marca los puntos de tu gimnasio o parque.</p>
+
+    <ul class="lista">
+      <li *ngFor="let g of lista; trackBy: porId" [class.inactiva]="!g.activa">
+        <span class="muestra" [style.background]="g.color"></span>
+        <div class="info">
+          <strong>{{ g.nombre }}</strong>
+          <small>{{ g.nodos.length }} nodos · {{ area(g.nodos) }} · {{ perimetro(g.nodos) }}</small>
+          <span *ngIf="estoyDentro(g)" class="chip">Estás dentro</span>
+        </div>
+        <label class="interruptor" [attr.aria-label]="(g.activa ? 'Desactivar ' : 'Activar ') + g.nombre">
+          <input type="checkbox" [checked]="g.activa" (change)="alternar(g, $any($event.target).checked)" />
+          <span class="riel"><span class="perilla"></span></span>
+        </label>
+        <div class="botones">
+          <button (click)="ver(g)" aria-label="Ver en el mapa"><ion-icon name="eye-outline"></ion-icon></button>
+          <button (click)="editar(g)" aria-label="Editar"><ion-icon name="create-outline"></ion-icon></button>
+          <button (click)="borrar(g)" aria-label="Borrar"><ion-icon name="trash-outline"></ion-icon></button>
+        </div>
+      </li>
+    </ul>
+  </section>
+</ion-content>

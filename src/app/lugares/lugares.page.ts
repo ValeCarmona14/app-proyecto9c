@@ -191,10 +191,10 @@ export class LugaresPage implements OnDestroy {
       .setView([23.6345, -102.5528], 4); // México completo mientras no hay puntos
     this.mapa.attributionControl.setPrefix('Leaflet');
 
-       const capa = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-     maxZoom: 19,
-     attribution: '&copy; OpenStreetMap',
-   }).addTo(this.mapa);
+    const capa = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; OpenStreetMap',
+    }).addTo(this.mapa);
 
     // Sin internet los mosaicos no cargan: avisamos, pero los puntos siguen ahí
     capa.on('tileerror', () => {

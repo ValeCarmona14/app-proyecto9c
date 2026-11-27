@@ -33,10 +33,29 @@
                 "input": "node_modules/ionicons/dist/ionicons/svg",
                 "output": "./svg"
               },
-              { "glob": "**/*", "input": "node_modules/photoeditorsdk/assets", "output": "assets/photoeditorsdk" }
+              {
+                "glob": "**/*",
+                "input": "node_modules/photoeditorsdk/assets",
+                "output": "assets/photoeditorsdk"
+              },
+              {
+                "glob": "sql-wasm.wasm",
+                "input": "node_modules/sql.js/dist",
+                "output": "assets"
+              }
             ],
-            "styles": ["node_modules/leaflet/dist/leaflet.css", "src/global.scss", "src/theme/variables.scss"],
-            "scripts": []
+            "styles": [
+              "node_modules/leaflet/dist/leaflet.css",
+              "src/global.scss",
+              "src/theme/variables.scss"
+            ],
+            "scripts": [],
+            "allowedCommonJsDependencies": [
+              "leaflet",
+              "localforage",
+              "react",
+              "react-dom"
+            ]
           },
           "configurations": {
             "production": {
@@ -72,20 +91,20 @@
           "defaultConfiguration": "production"
         },
         "serve": {
-  "builder": "@angular/build:dev-server",
-  "options": {
-    "prebundle": false
-  },
-  "configurations": {
-  "production": {
-    "buildTarget": "app:build:production"
-  },
-  "development": {
-    "buildTarget": "app:build:development"
-  }
-},
-  "defaultConfiguration": "development"
-},
+          "builder": "@angular/build:dev-server",
+          "options": {
+            "prebundle": false
+          },
+          "configurations": {
+            "production": {
+              "buildTarget": "app:build:production"
+            },
+            "development": {
+              "buildTarget": "app:build:development"
+            }
+          },
+          "defaultConfiguration": "development"
+        },
         "extract-i18n": {
           "builder": "@angular/build:extract-i18n",
           "options": {
@@ -110,7 +129,11 @@
                 "output": "./svg"
               }
             ],
-            "styles": ["node_modules/leaflet/dist/leaflet.css", "src/global.scss", "src/theme/variables.scss"],
+            "styles": [
+              "node_modules/leaflet/dist/leaflet.css",
+              "src/global.scss",
+              "src/theme/variables.scss"
+            ],
             "scripts": []
           },
           "configurations": {
@@ -123,7 +146,10 @@
         "lint": {
           "builder": "@angular-eslint/builder:lint",
           "options": {
-            "lintFilePatterns": ["src/**/*.ts", "src/**/*.html"]
+            "lintFilePatterns": [
+              "src/**/*.ts",
+              "src/**/*.html"
+            ]
           }
         }
       }

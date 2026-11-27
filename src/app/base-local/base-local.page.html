@@ -1,0 +1,155 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar class="barra">
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/inicio" text="" icon="arrow-back"></ion-back-button>
+    </ion-buttons>
+    <ion-buttons slot="end">
+      <ion-button (click)="configurarServidor()" aria-label="Configurar servidor GraphQL">
+        <ion-icon slot="icon-only" name="settings-outline"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true">
+  <section class="titulo">
+    <h1>base local</h1>
+    <p>fh_habitos · SQLite + GraphQL</p>
+  </section>
+
+  <!-- ===== Indicador de estado de red ===== -->
+  <section class="bloque">
+    <div class="red" [ngClass]="estado" role="status" aria-live="polite">
+      <span class="foco"></span>
+      <div class="red-texto">
+        <strong>{{ textoEstado[estado].titulo }}<small *ngIf="tipoRed && tipoRed !== 'none' && tipoRed !== 'unknown'"> · {{ tipoRed }}</small></strong>
+        <span>{{ textoEstado[estado].detalle }}</span>
+      </div>
+      <ion-icon [name]="textoEstado[estado].icono"></ion-icon>
+    </div>
+
+    <div class="sync">
+      <div>
+        <strong [class.hay]="pendientes">{{ pendientes }}</strong>
+        <span>cambio(s) pendientes de subir</span>
+      </div>
+      <div>
+        <strong>{{ ultimaSync ? hora(ultimaSync) : '—' }}</strong>
+        <span>última sincronización</span>
+      </div>
+    </div>
+
+    <div class="acciones">
+      <button class="principal" (click)="nuevo()">
+        <ion-icon name="add-outline"></ion-icon> Nuevo hábito
+      </button>
+      <button class="secundario" (click)="sincronizarAhora()" [disabled]="sincronizando || estado === 'sin-internet'">
+        <ion-spinner *ngIf="sincronizando" name="crescent"></ion-spinner>
+        <ion-icon *ngIf="!sincronizando" name="sync-outline"></ion-icon>
+        {{ sincronizando ? 'Sincronizando…' : 'Sincronizar' }}
+      </button>
+    </div>
+    <p class="nota" *ngIf="estado !== 'en-linea' && sync.ultimoError && estado === 'sin-servidor'">
+      {{ urlServidor }} → {{ sync.ultimoError }}
+    </p>
+  </section>
+
+  <!-- ===== Tabla paginada ===== -->
+  <section class="bloque">
+    <header>
+      <h2>Hábitos</h2>
+      <p *ngIf="primeraCarga">Primera carga desde <code>fh_habitos.sql</code> el {{ primeraCarga }}</p>
+    </header>
+
+    <div *ngIf="errorBd" class="error" role="alert">
+      <ion-icon name="warning-outline"></ion-icon>
+      <div><strong>No se pudo abrir SQLite</strong><span>{{ errorBd }}</span></div>
+    </div>
+
+    <div class="tabla-caja" *ngIf="!errorBd">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Nombre</th>
+            <th>Categoría</th>
+            <th class="num">Meta</th>
+            <th>Usuario</th>
+            <th>Estado</th>
+            <th><span class="oculto">Acciones</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let h of pagina.items; trackBy: porLocalId" [class.pendiente]="h.estado_sync !== 'ok'">
+            <td class="num mono">{{ h.id ?? '—' }}</td>
+            <td class="nombre">
+              <span class="punto" [style.background]="h.color"></span>
+              <div>
+                <strong>{{ h.nombre }}</strong>
+                <small *ngIf="h.descripcion">{{ h.descripcion }}</small>
+              </div>
+            </td>
+            <td>{{ nombreCategoria(h.categoria) }}</td>
+            <td class="num">{{ h.meta_diaria }} <small>{{ h.unidad }}</small></td>
+            <td class="mono">{{ h.usuario_id }}</td>
+            <td>
+              <span class="estado" [ngClass]="h.error_sync ? 'con-error' : h.estado_sync" [title]="h.error_sync || ''">
+                {{ h.error_sync ? 'Error: ' + h.error_sync : textoSync[h.estado_sync] }}
+              </span>
+            </td>
+            <td class="botones">
+              <button (click)="editar(h)" [attr.aria-label]="'Editar ' + h.nombre"><ion-icon name="create-outline"></ion-icon></button>
+              <button (click)="borrar(h)" [attr.aria-label]="'Borrar ' + h.nombre"><ion-icon name="trash-outline"></ion-icon></button>
+            </td>
+          </tr>
+          <tr *ngIf="!cargando && !pagina.items.length">
+            <td colspan="7" class="vacio">No hay hábitos. Toca “Nuevo hábito”.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Paginación -->
+    <nav class="paginacion" *ngIf="!errorBd" aria-label="Paginación">
+      <span class="rango">{{ desde }}–{{ hasta }} de {{ pagina.total }}</span>
+      <div class="paginas">
+        <button (click)="irA(pagina.pagina - 1)" [disabled]="pagina.pagina === 1" aria-label="Página anterior">
+          <ion-icon name="chevron-back"></ion-icon>
+        </button>
+        <button *ngFor="let p of paginas" (click)="irA(p)" [class.actual]="p === pagina.pagina"
+                [attr.aria-current]="p === pagina.pagina ? 'page' : null">{{ p }}</button>
+        <button (click)="irA(pagina.pagina + 1)" [disabled]="pagina.pagina === pagina.totalPaginas" aria-label="Página siguiente">
+          <ion-icon name="chevron-forward"></ion-icon>
+        </button>
+      </div>
+      <label class="por-pagina">
+        Filas
+        <select [ngModel]="pagina.porPagina" (ngModelChange)="cambiarPorPagina($event)">
+          <option *ngFor="let n of opcionesPorPagina" [ngValue]="n">{{ n }}</option>
+        </select>
+      </label>
+    </nav>
+  </section>
+
+  <!-- ===== Auditoría (MySQL, solo con conexión) ===== -->
+  <section class="bloque">
+    <header>
+      <h2>Auditoría del servidor</h2>
+      <p *ngIf="estado === 'en-linea'">Últimos cambios registrados en la tabla <code>auditoria</code> de MySQL.</p>
+      <p *ngIf="estado !== 'en-linea'">Se muestra cuando hay conexión con el servidor GraphQL.</p>
+    </header>
+    <p *ngIf="errorAuditoria" class="nota">{{ errorAuditoria }}</p>
+    <ul class="auditoria" *ngIf="estado === 'en-linea' && auditoria.length">
+      <li *ngFor="let a of auditoria">
+        <span class="accion" [ngClass]="a.accion">{{ a.accion }}</span>
+        <div>
+          <strong>#{{ a.registro_id }} {{ nombreAuditado(a) }}</strong>
+          <small>{{ a.fecha }} · {{ a.origen === 'offline' ? 'sincronizado (sin internet)' : 'en línea' }}</small>
+        </div>
+      </li>
+    </ul>
+    <p *ngIf="estado === 'en-linea' && !auditoria.length && !errorAuditoria" class="nota">Aún no hay cambios registrados.</p>
+
+    <button class="enlace" (click)="reiniciar()">Reiniciar base local desde fh_habitos.sql</button>
+  </section>
+</ion-content>

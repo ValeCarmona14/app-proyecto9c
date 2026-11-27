@@ -1,0 +1,118 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar class="barra">
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/inicio" text="" icon="arrow-back"></ion-back-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true">
+  <section class="titulo">
+    <h1>movimiento</h1>
+    <p>Acelerómetro · contador de pasos</p>
+  </section>
+
+  <!-- ===== Estado y control ===== -->
+  <section class="bloque">
+    <div class="estado" [ngClass]="estado" role="status" aria-live="polite">
+      <span class="foco"></span>
+      <strong>{{ textoEstado[estado] }}</strong>
+      <small *ngIf="estado === 'leyendo'">{{ frecuencia }} lecturas/s</small>
+    </div>
+
+    <div *ngIf="estado === 'sin-sensor'" class="aviso">
+      <ion-icon name="warning-outline"></ion-icon>
+      <span>Este dispositivo no envía datos de movimiento (pasa en la computadora). Pruébalo en tu celular, o en el emulador:
+        <strong>⋯ → Virtual sensors → Device Pose</strong>.</span>
+    </div>
+    <div *ngIf="estado === 'sin-permiso'" class="aviso">
+      <ion-icon name="warning-outline"></ion-icon>
+      <span>Sin permiso de movimiento no se puede leer el sensor. Actívalo en Ajustes y vuelve a tocar Iniciar.</span>
+    </div>
+
+    <button class="principal" [class.detener]="mov.leyendo" (click)="alternar()">
+      <ion-icon [name]="mov.leyendo ? 'pause' : 'play'"></ion-icon>
+      {{ mov.leyendo ? 'Detener sensor' : 'Iniciar sensor' }}
+    </button>
+  </section>
+
+  <!-- ===== Contador de pasos ===== -->
+  <section class="bloque">
+    <div class="pasos">
+      <span class="numero" aria-live="polite">{{ pasos }}</span>
+      <span class="etiqueta">pasos en esta sesión</span>
+      <div class="metricas">
+        <div><strong>{{ cadencia }}</strong><small>pasos/min</small></div>
+        <div><strong>{{ distancia | number: '1.0-1' }} m</strong><small>distancia aprox.</small></div>
+        <div><strong>{{ duracion }}</strong><small>tiempo</small></div>
+      </div>
+    </div>
+
+    <div class="sensibilidad" role="radiogroup" aria-label="Sensibilidad">
+      <span>Sensibilidad</span>
+      <button *ngFor="let n of niveles" role="radio" [attr.aria-checked]="mov.sensibilidad === n"
+              [class.activa]="mov.sensibilidad === n" (click)="cambiarSensibilidad(n)">{{ n }}</button>
+    </div>
+
+    <div class="acciones">
+      <button class="secundario" (click)="reiniciar()" [disabled]="!pasos">
+        <ion-icon name="refresh-outline"></ion-icon> Reiniciar
+      </button>
+      <button class="principal" (click)="guardar()" [disabled]="!pasos">
+        <ion-icon name="checkmark-circle-outline"></ion-icon> Guardar en mi día
+      </button>
+    </div>
+    <p class="nota">Hoy llevas <strong>{{ hoy.total }}</strong> pasos guardados ({{ hoy.distancia | number: '1.0-1' }} m en {{ hoy.sesiones.length }} sesión(es)).</p>
+  </section>
+
+  <!-- ===== Acelerómetro en vivo ===== -->
+  <section class="bloque">
+    <header>
+      <h2>Acelerómetro</h2>
+      <p>Aceleración en cada eje, en m/s². En reposo, el eje que apunta hacia abajo marca ≈ 9.8 (la gravedad).</p>
+    </header>
+    <div class="ejes">
+      <div class="eje x"><small>X · lados</small><strong>{{ fmt(lectura?.x) }}</strong></div>
+      <div class="eje y"><small>Y · vertical</small><strong>{{ fmt(lectura?.y) }}</strong></div>
+      <div class="eje z"><small>Z · frente</small><strong>{{ fmt(lectura?.z) }}</strong></div>
+    </div>
+    <div class="grafica-caja">
+      <canvas #grafica class="grafica" aria-label="Gráfica en vivo de los ejes X, Y y Z"></canvas>
+      <div class="leyenda"><span class="x">X</span><span class="y">Y</span><span class="z">Z</span><span class="guia">líneas: 0 y ±9.8</span></div>
+    </div>
+    <div class="ejes dos">
+      <div class="eje"><small>Magnitud total</small><strong>{{ fmt(lectura?.magnitud) }}</strong></div>
+      <div class="eje"><small>Movimiento (sin gravedad)</small><strong>{{ fmt(lectura?.dinamica) }}</strong></div>
+    </div>
+  </section>
+
+  <!-- ===== Orientación ===== -->
+  <section class="bloque">
+    <header>
+      <h2>Orientación</h2>
+      <p>Ángulos del teléfono. Ponlo sobre la mesa: la burbuja se centra cuando está nivelado.</p>
+    </header>
+    <div class="orientacion">
+      <div class="nivel" [class.ok]="nivelado" aria-hidden="true">
+        <span class="cruz"></span>
+        <span class="burbuja" [style.transform]="'translate(' + burbuja.x + 'px,' + burbuja.y + 'px)'"></span>
+      </div>
+      <div class="angulos">
+        <div><small>Alpha · giro</small><strong>{{ fmt(orientacion?.alpha, 0) }}°</strong></div>
+        <div><small>Beta · adelante/atrás</small><strong>{{ fmt(orientacion?.beta, 0) }}°</strong></div>
+        <div><small>Gamma · izquierda/derecha</small><strong>{{ fmt(orientacion?.gamma, 0) }}°</strong></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Explicación ===== -->
+  <section class="bloque">
+    <header><h2>¿Cómo cuenta los pasos?</h2></header>
+    <ol class="explica">
+      <li>El acelerómetro manda unas 60 lecturas por segundo con la aceleración en X, Y y Z.</li>
+      <li>Se calcula la magnitud √(x² + y² + z²), así no importa cómo traigas el teléfono.</li>
+      <li>Se suaviza la señal y se le resta la gravedad: queda solo el movimiento.</li>
+      <li>Cada paso produce un pico. Si el pico pasa el umbral de la sensibilidad y pasaron al menos 0.28 s desde el anterior, cuenta como paso.</li>
+    </ol>
+  </section>
+</ion-content>

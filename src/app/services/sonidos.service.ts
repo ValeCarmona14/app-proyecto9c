@@ -17,6 +17,8 @@ export class SonidosService {
   private ctx: AudioContext | null = null;
   private readonly claveSilencio = 'fh_sonido_silenciado';
   silenciado = this.leerSilencio();
+  /** Lo activa la regla R3 (modo descanso) sin cambiar la preferencia guardada. */
+  silencioContexto = false;
 
   // ==================== preferencias ====================
 
@@ -67,7 +69,7 @@ export class SonidosService {
    * @param retraso    segundos de espera antes de sonar
    */
   private tono(frecuencia: number, duracion: number, forma: OscillatorType, volumen: number, retraso = 0) {
-    if (this.silenciado) return;
+    if (this.silenciado || this.silencioContexto) return;
     const ctx = this.contexto();
     if (!ctx) return;
 
@@ -103,12 +105,12 @@ export class SonidosService {
   // ==================== vibración ====================
 
   private async vibrar(estilo: ImpactStyle) {
-    if (this.silenciado) return;
+    if (this.silenciado || this.silencioContexto) return;
     try { await Haptics.impact({ style: estilo }); } catch { /* el navegador no vibra */ }
   }
 
   private async notificar(tipo: NotificationType) {
-    if (this.silenciado) return;
+    if (this.silenciado || this.silencioContexto) return;
     try { await Haptics.notification({ type: tipo }); } catch { /* el navegador no vibra */ }
   }
 }

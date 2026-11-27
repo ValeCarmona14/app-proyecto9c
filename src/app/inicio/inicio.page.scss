@@ -148,3 +148,25 @@ ion-buttons ion-button { --color: var(--fh-indigo); font-size: 18px; }
   width: 30px; height: 30px; border-radius: 50%; object-fit: cover;
   box-shadow: 0 0 0 2px var(--fh-mauve);
 }
+
+/* ---------- Aviso de reglas de contexto ---------- */
+.contexto {
+  max-width: var(--ancho); margin: 8px auto 0; padding: 0 20px; display: grid; gap: 8px;
+}
+.aviso-contexto {
+  display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; border: 0; border-radius: 18px;
+  text-align: left; font: inherit; font-size: 14px; line-height: 1.4;
+  ion-icon { font-size: 24px; flex: none; }
+  .flecha { font-size: 18px; opacity: 0.6; }
+  span { flex: 1; min-width: 0; }
+  strong { display: block; font-size: 15px; font-weight: 900; }
+  &.gimnasio-en-linea { background: #dff3e4; color: #1f5a30; }
+  &.gimnasio-sin-conexion { background: #fff1d6; color: #6b4600; }
+  &.descanso { background: #2f0147; color: #f3e8ff; }
+  &.normal { background: rgba(255, 255, 255, 0.85); color: var(--fh-amethyst); box-shadow: inset 0 0 0 1.5px var(--fh-rose); }
+}
+.check-in {
+  display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; border: 0; border-radius: 14px;
+  background: var(--fh-indigo); color: #fff; font: inherit; font-weight: 800; font-size: 15px;
+  ion-icon { font-size: 19px; }
+}

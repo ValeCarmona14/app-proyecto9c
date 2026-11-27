@@ -6,7 +6,7 @@ import { PeticionError, RegistroPeticion } from './peticion.model';
 import { ConexionService } from './conexion.service';
 
 /** Tipos de dato que guardamos por día. */
-export type TipoRegistro = 'habitos' | 'entreno' | 'diario' | 'habitos_lista' | 'ubicacion';
+export type TipoRegistro = 'habitos' | 'entreno' | 'diario' | 'habitos_lista' | 'ubicacion' | 'pasos' | 'geocercas';
 
 /** Un registro = lo que guardaste de un tipo en una fecha. */
 interface Registro {
@@ -22,6 +22,10 @@ export type EstadoSync = 'al-dia' | 'pendiente' | 'sin-conexion' | 'sincronizand
 export interface Habito { id: string; nombre: string; icono: string; }
 export interface Ejercicio { id: string; nombre: string; series: number; reps: number; kg: number; }
 export interface Diario { texto: string; animo: string; }
+/** Pasos contados con el acelerómetro en un día (puede haber varias sesiones). */
+export interface SesionPasos { inicio: number; fin: number; pasos: number; distancia: number; }
+export interface PasosDia { total: number; distancia: number; sesiones: SesionPasos[]; }
+
 /** Un lugar donde entrenaste (geolocalización). Puede haber varios por día. */
 export interface LugarEntreno {
   id: string;
@@ -138,6 +142,30 @@ export class DatosService {
     this.guardar(fecha, 'ubicacion', lista);
   }
 
+  /** Geocercas dibujadas por la usuaria (un solo registro "global", se sincroniza con sync.php). */
+  geocercas<T>(): T[] {
+    return this.leer<T[]>('global', 'geocercas', []);
+  }
+  guardarGeocercas<T>(lista: T[]) {
+    this.guardar('global', 'geocercas', lista);
+  }
+
+  /** Pasos del día (tipo "pasos", se sincroniza con sync.php como los demás). */
+  pasos(fecha: string): PasosDia {
+    return this.leer<PasosDia>(fecha, 'pasos', { total: 0, distancia: 0, sesiones: [] });
+  }
+  /** Suma una sesión del contador de pasos al total del día. */
+  agregarSesionPasos(fecha: string, sesion: SesionPasos): PasosDia {
+    const dia = this.pasos(fecha);
+    const nuevo: PasosDia = {
+      total: dia.total + sesion.pasos,
+      distancia: Math.round((dia.distancia + sesion.distancia) * 10) / 10,
+      sesiones: [...dia.sesiones, sesion],
+    };
+    this.guardar(fecha, 'pasos', nuevo);
+    return nuevo;
+  }
+
   /** Todos los lugares guardados, del más reciente al más antiguo (para el mapa). */
   todosLosLugares(): Array<LugarEntreno & { fecha: string }> {
     return Object.values(this.leerTodo())
@@ -157,7 +185,8 @@ export class DatosService {
         (r.tipo === 'habitos' && Object.values(c || {}).some(Boolean)) ||
         (r.tipo === 'entreno' && c?.length > 0) ||
         (r.tipo === 'diario' && (c?.texto?.trim() || c?.animo)) ||
-        (r.tipo === 'ubicacion' && c?.length > 0);
+        (r.tipo === 'ubicacion' && c?.length > 0) ||
+        (r.tipo === 'pasos' && c?.total > 0);
       if (tieneAlgo) dias.add(r.fecha);
     }
     return dias;

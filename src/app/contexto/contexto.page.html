@@ -1,0 +1,170 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar class="barra">
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/inicio" text="" icon="arrow-back"></ion-back-button>
+    </ion-buttons>
+    <ion-buttons slot="end">
+      <ion-button (click)="actualizar()" aria-label="Volver a leer el contexto">
+        <ion-spinner *ngIf="ctx.leyendoUbicacion" name="crescent" slot="icon-only"></ion-spinner>
+        <ion-icon *ngIf="!ctx.leyendoUbicacion" slot="icon-only" name="refresh-outline"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true">
+  <section class="titulo">
+    <h1>contexto</h1>
+    <p>La app cambia según dónde estás, tu conexión y la hora</p>
+  </section>
+
+  <!-- ===== Modo activo ===== -->
+  <section class="bloque">
+    <div class="modo" [ngClass]="decision.modo" role="status" aria-live="polite">
+      <ion-icon [name]="modos[decision.modo].icono"></ion-icon>
+      <div>
+        <small>{{ decision.regla ? 'Regla ' + decision.regla.id : 'Ninguna regla se cumple' }}{{ ctx.simulacion.activa ? ' · simulado' : '' }}</small>
+        <strong>{{ modos[decision.modo].titulo }}</strong>
+        <span>{{ decision.mensaje }}</span>
+      </div>
+    </div>
+
+    <div class="acciones" *ngIf="decision.funciones.checkIn || decision.funciones.accesoRapidoEntreno || decision.funciones.sugerirDiario">
+      <button *ngIf="decision.funciones.checkIn" class="principal" (click)="checkIn()">
+        <ion-icon name="location-outline"></ion-icon> Hacer check-in
+      </button>
+      <button *ngIf="decision.funciones.accesoRapidoEntreno" class="secundario" (click)="ir('/movimiento')">
+        <ion-icon name="footsteps-outline"></ion-icon> Contar pasos
+      </button>
+      <button *ngIf="decision.funciones.sugerirDiario" class="principal" (click)="ir('/inicio')">
+        <ion-icon name="book-outline"></ion-icon> Escribir mi diario
+      </button>
+    </div>
+  </section>
+
+  <!-- ===== Variables de contexto ===== -->
+  <section class="bloque">
+    <header>
+      <h2>Variables de contexto</h2>
+      <p *ngIf="ctx.simulacion.activa">Valores simulados. Abajo de cada uno ves el valor real.</p>
+    </header>
+    <div class="variables">
+      <div class="var" [ngClass]="contexto.zona">
+        <ion-icon name="navigate-outline"></ion-icon>
+        <small>1 · Zona (GPS: geocerca activa o a {{ radio }} m de un lugar)</small>
+        <strong>{{ textoZona(contexto) }}</strong>
+        <span *ngIf="ctx.simulacion.activa" class="real">Real: {{ textoZona(ctx.real) }}</span>
+      </div>
+      <div class="var" [ngClass]="contexto.red">
+        <ion-icon [name]="contexto.red === 'en-linea' ? 'wifi-outline' : 'cloud-offline-outline'"></ion-icon>
+        <small>2 · Conexión</small>
+        <strong>{{ textoRed(contexto.red) }}</strong>
+        <span *ngIf="ctx.simulacion.activa" class="real">Real: {{ textoRed(ctx.real.red) }}</span>
+      </div>
+      <div class="var">
+        <ion-icon name="time-outline"></ion-icon>
+        <small>3 · Hora (noche de {{ noche }})</small>
+        <strong>{{ textoHora(contexto.hora) }}</strong>
+        <span *ngIf="ctx.simulacion.activa" class="real">Real: {{ textoHora(ctx.real.hora) }}</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Reglas ===== -->
+  <section class="bloque">
+    <header>
+      <h2>Reglas de decisión</h2>
+      <p>Se revisan en orden y gana la primera que se cumple.</p>
+    </header>
+    <ol class="reglas">
+      <li *ngFor="let r of reglas" [class.cumple]="cumple(r.id)" [class.gana]="decision.regla?.id === r.id">
+        <span class="id">{{ r.id }}</span>
+        <div>
+          <strong>{{ r.nombre }}</strong>
+          <span>SI {{ r.condicion }}</span>
+        </div>
+        <span class="chip">{{ decision.regla?.id === r.id ? 'Activa' : cumple(r.id) ? 'Se cumple' : 'No se cumple' }}</span>
+      </li>
+      <li [class.gana]="!decision.regla">
+        <span class="id">—</span>
+        <div>
+          <strong>Modo normal</strong>
+          <span>SI ninguna regla se cumple</span>
+        </div>
+        <span class="chip">{{ decision.regla ? 'No aplica' : 'Activa' }}</span>
+      </li>
+    </ol>
+  </section>
+
+  <!-- ===== Funciones ===== -->
+  <section class="bloque">
+    <header><h2>Qué cambia en la app</h2></header>
+    <ul class="funciones">
+      <li *ngFor="let f of listaFunciones" [class.si]="decision.funciones[f.clave]">
+        <ion-icon [name]="decision.funciones[f.clave] ? 'checkmark-circle-outline' : 'close-circle-outline'"></ion-icon>
+        <span>{{ f.nombre }}</span>
+        <strong>{{ decision.funciones[f.clave] ? 'Habilitado' : 'Deshabilitado' }}</strong>
+      </li>
+    </ul>
+  </section>
+
+  <!-- ===== Simulador ===== -->
+  <section class="bloque">
+    <header>
+      <h2>Simulador de escenarios</h2>
+      <p>Para probar las reglas sin ir al gimnasio. Apágalo para volver a los datos reales.</p>
+    </header>
+
+    <label class="interruptor">
+      <input type="checkbox" [checked]="ctx.simulacion.activa" (change)="alternarSimulacion($any($event.target).checked)" />
+      <span>Simular contexto</span>
+    </label>
+
+    <div class="escenarios">
+      <button *ngFor="let e of escenarios" (click)="escenario(e)"
+              [class.actual]="ctx.simulacion.activa && ctx.simulacion.zona === e.zona && ctx.simulacion.red === e.red && ctx.simulacion.hora === e.hora">
+        {{ e.nombre }}
+      </button>
+    </div>
+
+    <div class="controles" [class.apagado]="!ctx.simulacion.activa">
+      <div class="control">
+        <span>Zona</span>
+        <div class="segmentos">
+          <button [class.activo]="ctx.simulacion.zona === 'en-zona'" (click)="cambiarZona('en-zona')" [disabled]="!ctx.simulacion.activa">En zona</button>
+          <button [class.activo]="ctx.simulacion.zona === 'fuera'" (click)="cambiarZona('fuera')" [disabled]="!ctx.simulacion.activa">Fuera</button>
+          <button [class.activo]="ctx.simulacion.zona === 'desconocida'" (click)="cambiarZona('desconocida')" [disabled]="!ctx.simulacion.activa">Sin GPS</button>
+        </div>
+      </div>
+      <div class="control">
+        <span>Conexión</span>
+        <div class="segmentos">
+          <button [class.activo]="ctx.simulacion.red === 'en-linea'" (click)="cambiarRed('en-linea')" [disabled]="!ctx.simulacion.activa">Con internet</button>
+          <button [class.activo]="ctx.simulacion.red === 'sin-conexion'" (click)="cambiarRed('sin-conexion')" [disabled]="!ctx.simulacion.activa">Sin conexión</button>
+        </div>
+      </div>
+      <div class="control">
+        <span>Hora · {{ textoHora(ctx.simulacion.hora) }}</span>
+        <input type="range" min="0" max="23" step="1" [value]="ctx.simulacion.hora"
+               (input)="cambiarHora($any($event.target).value)" [disabled]="!ctx.simulacion.activa" aria-label="Hora simulada" />
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Historial ===== -->
+  <section class="bloque">
+    <header>
+      <h2>Historial de decisiones</h2>
+      <p>Cada vez que cambia el modo queda registrado aquí (sirve como evidencia de los escenarios).</p>
+    </header>
+    <ul class="historial">
+      <li *ngFor="let h of ctx.historial; trackBy: porHora">
+        <span class="hora">{{ horaCorta(h.hora) }}</span>
+        <div>
+          <strong>{{ h.decision.regla ? h.decision.regla.id + ' · ' : '' }}{{ modos[h.decision.modo].titulo }}{{ h.simulado ? ' (simulado)' : '' }}</strong>
+          <small>{{ textoZona(h.contexto) }} · {{ textoRed(h.contexto.red) }} · {{ textoHora(h.contexto.hora) }}</small>
+        </div>
+      </li>
+    </ul>
+  </section>
+</ion-content>

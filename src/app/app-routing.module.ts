@@ -44,6 +44,30 @@ const routes: Routes = [
     canActivate: [AuthGuard],
     loadChildren: () => import('./lugares/lugares.module').then(m => m.LugaresPageModule),
   },
+  // Base local: fh_habitos en SQLite (primera carga desde .sql), offline + sincronización GraphQL
+  {
+    path: 'base-local',
+    canActivate: [AuthGuard],
+    loadChildren: () => import('./base-local/base-local.module').then(m => m.BaseLocalPageModule),
+  },
+  // Movimiento: acelerómetro, orientación y contador de pasos (@capacitor/motion)
+  {
+    path: 'movimiento',
+    canActivate: [AuthGuard],
+    loadChildren: () => import('./movimiento/movimiento.module').then(m => m.MovimientoPageModule),
+  },
+  // Contexto: reglas que cambian la app según zona, conexión y hora
+  {
+    path: 'contexto',
+    canActivate: [AuthGuard],
+    loadChildren: () => import('./contexto/contexto.module').then(m => m.ContextoPageModule),
+  },
+  // Geocercas: vallas perimetrales dibujadas con nodos sobre el mapa (Leaflet)
+  {
+    path: 'geocercas',
+    canActivate: [AuthGuard],
+    loadChildren: () => import('./geocercas/geocercas.module').then(m => m.GeocercasPageModule),
+  },
   // Origen de datos: se puede abrir desde el login (sin sesión) y desde el inicio
   {
     path: 'origen-datos',

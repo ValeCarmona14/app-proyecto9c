@@ -28,6 +28,21 @@
 <ion-content [fullscreen]="true" [class.con-foto]="!!fondo" [style.--background]="fondoCss">
   <input #archivo type="file" accept="image/*" hidden (change)="fotoElegida($event)" />
 
+  <!-- Reglas de contexto: el aviso cambia según zona, conexión y hora -->
+  <section class="contexto">
+    <button class="aviso-contexto" [ngClass]="decision.modo" (click)="irContexto()" aria-label="Ver reglas de contexto">
+      <ion-icon [name]="iconoModo[decision.modo]"></ion-icon>
+      <span>
+        <strong>{{ tituloModo[decision.modo] }}</strong>
+        {{ decision.mensaje }}
+      </span>
+      <ion-icon class="flecha" name="chevron-forward"></ion-icon>
+    </button>
+    <button *ngIf="decision.funciones.checkIn" class="check-in" (click)="checkIn()">
+      <ion-icon name="location-outline"></ion-icon> Hacer check-in
+    </button>
+  </section>
+
   <section class="cabecera">
     <div class="mes">
       <h1>{{ nombreMes }}</h1>
