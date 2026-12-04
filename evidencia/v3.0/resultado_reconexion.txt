@@ -1,0 +1,7 @@
+1 en línea · pendientes: 0
+2 sin internet → aviso: "Sin conexión · modo offline Tus cambios se guardan en el teléfono"
+3 geocerca guardada offline · pendientes: 1 · subidas a sync.php hasta ahora: 0
+4 vuelve internet → aviso: "Conexión recuperada Todo sincronizado"
+  sync.php recibió 2 envío(s); tipos: [ 'geocercas' ] · incluye la geocerca: true
+  pendientes después: 0
+errores de página: 0

@@ -1,0 +1,106 @@
+
+> photo-gallery-ng-capacitor@3.0.0 pruebas
+> node --test pruebas/*.test.ts
+
+TAP version 13
+# (node:1863) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/claude/work/FitHabitos/pruebas/geocercas.test.ts is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /home/claude/work/FitHabitos/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: un punto en el centro está dentro
+ok 1 - un punto en el centro está dentro
+  ---
+  duration_ms: 0.819568
+  type: 'test'
+  ...
+# Subtest: un punto a 2 km está fuera
+ok 2 - un punto a 2 km está fuera
+  ---
+  duration_ms: 0.117313
+  type: 'test'
+  ...
+# Subtest: funciona con polígonos cóncavos (forma de L)
+ok 3 - funciona con polígonos cóncavos (forma de L)
+  ---
+  duration_ms: 0.110675
+  type: 'test'
+  ...
+# Subtest: menos de 3 nodos no forma geocerca
+ok 4 - menos de 3 nodos no forma geocerca
+  ---
+  duration_ms: 0.184273
+  type: 'test'
+  ...
+# Subtest: área y perímetro del cuadrado de ~100 m
+ok 5 - área y perímetro del cuadrado de ~100 m
+  ---
+  duration_ms: 0.26466
+  type: 'test'
+  ...
+# Subtest: solo cuentan las geocercas activas
+ok 6 - solo cuentan las geocercas activas
+  ---
+  duration_ms: 0.173097
+  type: 'test'
+  ...
+# Subtest: validación de etiqueta y color
+ok 7 - validación de etiqueta y color
+  ---
+  duration_ms: 0.15495
+  type: 'test'
+  ...
+# (node:1870) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///home/claude/work/FitHabitos/pruebas/reglas.test.ts is not specified and it doesn't parse as CommonJS.
+# Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+# To eliminate this warning, add "type": "module" to /home/claude/work/FitHabitos/package.json.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: Escenario 1: en el gimnasio con internet → R1 modo gimnasio en línea
+ok 8 - Escenario 1: en el gimnasio con internet → R1 modo gimnasio en línea
+  ---
+  duration_ms: 0.837595
+  type: 'test'
+  ...
+# Subtest: Escenario 2: en el gimnasio sin internet → R2 modo gimnasio sin conexión
+ok 9 - Escenario 2: en el gimnasio sin internet → R2 modo gimnasio sin conexión
+  ---
+  duration_ms: 0.141595
+  type: 'test'
+  ...
+# Subtest: Escenario 3: en casa de noche → R3 modo descanso
+ok 10 - Escenario 3: en casa de noche → R3 modo descanso
+  ---
+  duration_ms: 0.106268
+  type: 'test'
+  ...
+# Subtest: Escenario 4: fuera de la zona de día → modo normal (ninguna regla)
+ok 11 - Escenario 4: fuera de la zona de día → modo normal (ninguna regla)
+  ---
+  duration_ms: 0.213086
+  type: 'test'
+  ...
+# Subtest: Prioridad: en el gimnasio de noche gana R1 (el modo gimnasio va primero)
+ok 12 - Prioridad: en el gimnasio de noche gana R1 (el modo gimnasio va primero)
+  ---
+  duration_ms: 0.64201
+  type: 'test'
+  ...
+# Subtest: Sin permiso de ubicación (zona desconocida) de noche → R3
+ok 13 - Sin permiso de ubicación (zona desconocida) de noche → R3
+  ---
+  duration_ms: 0.171764
+  type: 'test'
+  ...
+# Subtest: Límites de las variables
+ok 14 - Límites de las variables
+  ---
+  duration_ms: 0.12834
+  type: 'test'
+  ...
+1..14
+# tests 14
+# suites 0
+# pass 14
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 215.325913

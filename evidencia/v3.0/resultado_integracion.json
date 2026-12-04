@@ -1,0 +1,106 @@
+[
+ {
+  "prueba": "Sin sesión → /inicio redirige a login",
+  "url": "/login",
+  "errores": []
+ },
+ {
+  "prueba": "/inicio",
+  "url": "/inicio",
+  "titulo": "diciembre",
+  "desbordeHorizontal": 0,
+  "ms": 3011,
+  "errores": []
+ },
+ {
+  "prueba": "/progreso",
+  "url": "/progreso",
+  "titulo": "progreso",
+  "desbordeHorizontal": 0,
+  "ms": 2988,
+  "errores": []
+ },
+ {
+  "prueba": "/perfil",
+  "url": "/perfil",
+  "titulo": "perfil",
+  "desbordeHorizontal": 0,
+  "ms": 2990,
+  "errores": []
+ },
+ {
+  "prueba": "/editar-foto",
+  "url": "/editar-foto",
+  "titulo": "editar",
+  "desbordeHorizontal": 0,
+  "ms": 3004,
+  "errores": []
+ },
+ {
+  "prueba": "/habitos",
+  "url": "/habitos",
+  "titulo": "hábitos",
+  "desbordeHorizontal": 0,
+  "ms": 2970,
+  "errores": []
+ },
+ {
+  "prueba": "/lugares",
+  "url": "/lugares",
+  "titulo": "lugares",
+  "desbordeHorizontal": 0,
+  "ms": 2977,
+  "errores": []
+ },
+ {
+  "prueba": "/base-local",
+  "url": "/base-local",
+  "titulo": "base local",
+  "desbordeHorizontal": 0,
+  "ms": 2973,
+  "errores": []
+ },
+ {
+  "prueba": "/movimiento",
+  "url": "/movimiento",
+  "titulo": "movimiento",
+  "desbordeHorizontal": 0,
+  "ms": 2992,
+  "errores": []
+ },
+ {
+  "prueba": "/contexto",
+  "url": "/contexto",
+  "titulo": "contexto",
+  "desbordeHorizontal": 0,
+  "ms": 3003,
+  "errores": []
+ },
+ {
+  "prueba": "/geocercas",
+  "url": "/geocercas",
+  "titulo": "geocercas",
+  "desbordeHorizontal": 0,
+  "ms": 2984,
+  "errores": []
+ },
+ {
+  "prueba": "/origen-datos",
+  "url": "/origen-datos",
+  "titulo": "Origen de datos",
+  "desbordeHorizontal": 0,
+  "ms": 3006,
+  "errores": []
+ },
+ {
+  "prueba": "Ruta inexistente",
+  "url": "/inicio",
+  "errores": []
+ },
+ {
+  "prueba": "Inicio sin internet",
+  "aviso": "Sin conexión · modo offline Tus cambios se guardan en el tel",
+  "contexto": "Modo normal Sin conexión: la app sigue funcionando con tus datos guard",
+  "errores": []
+ }
+]
