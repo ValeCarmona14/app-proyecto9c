@@ -1,0 +1,18 @@
+{
+  "name": "fithabitos-api-graphql",
+  "version": "1.0.0",
+  "description": "Endpoint GraphQL en Node.js para la base tab1_db (tablas fh_habitos y auditoria) de FitHábitos",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js",
+    "probar-sqlite": "node scripts/probar-sqlite.js"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "graphql": "^16.15.0",
+    "graphql-yoga": "^5.24.6",
+    "mysql2": "^3.24.6",
+    "sqlite3": "^6.0.1"
+  }
+}

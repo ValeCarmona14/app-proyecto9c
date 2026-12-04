@@ -1,0 +1,106 @@
+# ============================================================
+#  Esquema GraphQL de FitHábitos
+#  Tablas: fh_habitos y auditoria (base tab1_db)
+# ============================================================
+
+enum Categoria { hidratacion ejercicio alimentacion mental sueno }
+enum Accion { CREAR ACTUALIZAR ELIMINAR }
+"online = se hizo con conexión; offline = se hizo sin internet y se sincronizó después"
+enum Origen { online offline }
+
+"Un registro de la tabla fh_habitos"
+type Habito {
+  id: Int!
+  usuario_id: String!
+  nombre: String!
+  descripcion: String!
+  categoria: Categoria!
+  meta_diaria: Int!
+  unidad: String!
+  icono: String!
+  color: String!
+  activo: Boolean!
+  creado_en: String
+  actualizado_en: String
+}
+
+type PaginaHabitos {
+  items: [Habito!]!
+  total: Int!
+  pagina: Int!
+  por_pagina: Int!
+  total_paginas: Int!
+}
+
+"Un registro de la tabla auditoria"
+type Auditoria {
+  id: Int!
+  tabla: String!
+  registro_id: Int
+  accion: Accion!
+  datos_antes: String
+  datos_despues: String
+  origen: Origen!
+  dispositivo: String
+  usuario_id: String
+  fecha: String!
+}
+
+type PaginaAuditoria {
+  items: [Auditoria!]!
+  total: Int!
+  pagina: Int!
+  por_pagina: Int!
+  total_paginas: Int!
+}
+
+input HabitoInput {
+  usuario_id: String
+  nombre: String!
+  descripcion: String
+  categoria: Categoria!
+  meta_diaria: Int!
+  unidad: String!
+  icono: String
+  color: String
+  activo: Boolean
+}
+
+"Un cambio hecho en el teléfono (posiblemente sin internet) que hay que aplicar en MySQL"
+input OperacionInput {
+  "id local del registro en SQLite (para que el teléfono sepa a quién corresponde la respuesta)"
+  local_id: String!
+  accion: Accion!
+  "id en MySQL (null si el registro se creó sin internet y aún no existe en el servidor)"
+  id: Int
+  datos: HabitoInput
+}
+
+type ResultadoOperacion {
+  local_id: String!
+  ok: Boolean!
+  "id que quedó en MySQL"
+  id: Int
+  habito: Habito
+  error: String
+}
+
+type Query {
+  "Responde 'pong' si el servidor y la base de datos están vivos"
+  ping: String!
+  "Hábitos paginados (opcional: solo los de un usuario)"
+  habitos(pagina: Int = 1, por_pagina: Int = 10, usuario_id: String): PaginaHabitos!
+  "Todos los hábitos (lo usa el teléfono para actualizar su copia en SQLite)"
+  todosLosHabitos(usuario_id: String): [Habito!]!
+  habito(id: Int!): Habito
+  "Bitácora de cambios, del más reciente al más antiguo"
+  auditoria(pagina: Int = 1, por_pagina: Int = 20, registro_id: Int): PaginaAuditoria!
+}
+
+type Mutation {
+  crearHabito(datos: HabitoInput!, origen: Origen = online, dispositivo: String): Habito!
+  actualizarHabito(id: Int!, datos: HabitoInput!, origen: Origen = online, dispositivo: String): Habito!
+  eliminarHabito(id: Int!, origen: Origen = online, dispositivo: String): Boolean!
+  "Aplica en orden los cambios que el teléfono guardó sin internet"
+  sincronizar(operaciones: [OperacionInput!]!, dispositivo: String): [ResultadoOperacion!]!
+}
