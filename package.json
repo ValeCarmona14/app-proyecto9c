@@ -1,6 +1,6 @@
 {
   "name": "photo-gallery-ng-capacitor",
-  "version": "2.1.0",
+  "version": "3.0.0",
   "author": "Ionic Framework",
   "homepage": "https://ionicframework.com/docs/angular/your-first-app",
   "engines": {
@@ -12,7 +12,8 @@
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
-    "lint": "ng lint"
+    "lint": "ng lint",
+    "pruebas": "node --test pruebas/*.test.ts"
   },
   "private": true,
   "dependencies": {

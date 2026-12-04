@@ -5,6 +5,10 @@
 //  Va en htdocs/tab1_api/ junto a login.php, register.php y db.php
 //  Usa tu mismo db.php, así que NO hay que configurar nada.
 //
+//  CAMBIO (geocercas): se agregó el tipo 'geocercas' (fecha 'global'):
+//  [{ id, nombre, color, nodos: [{lat, lng}, ...], activa, ... }].
+//  CAMBIO (sensores): se agregó el tipo 'pasos' (contador con el
+//  acelerómetro): { total, distancia, sesiones: [...] }.
 //  CAMBIO (geolocalización): se agregó el tipo 'ubicacion' a la
 //  lista de tipos válidos. Su contenido es un arreglo de lugares:
 //  [{ "id": "...", "lat": 19.432608, "lng": -99.133209,
@@ -53,7 +57,7 @@ try {
            recibido    = IF(VALUES(actualizado) > actualizado, VALUES(recibido), recibido),
            actualizado = GREATEST(actualizado, VALUES(actualizado))"
     );
-    $tiposValidos = ['habitos', 'entreno', 'diario', 'habitos_lista', 'ubicacion'];
+    $tiposValidos = ['habitos', 'entreno', 'diario', 'habitos_lista', 'ubicacion', 'pasos', 'geocercas'];
 
     foreach ($registros as $r) {
         $fecha = substr((string)($r['fecha'] ?? ''), 0, 10);
