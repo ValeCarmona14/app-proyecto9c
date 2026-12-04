@@ -1,0 +1,155 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 980" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="fl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#3b1a4a"/>
+    </marker>
+    <marker id="fg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#8a6d99"/>
+    </marker>
+  </defs>
+  <rect width="1500" height="980" fill="#fbf8fc"/>
+  <style>.et{paint-order:stroke;stroke:#fbf8fc;stroke-width:6px;stroke-linejoin:round}</style>
+
+  <text x="40" y="52" font-size="30" font-weight="800" fill="#2a0a3a">FitHábitos 3.0 · Arquitectura cliente-servidor</text>
+  <text x="40" y="82" font-size="16" fill="#6b5577">Ionic 9 + Angular 22 + TypeScript + Capacitor 8 · offline-first: la app funciona sin red y sincroniza al reconectar</text>
+
+  <!-- ===== CLIENTE ===== -->
+  <rect x="40" y="110" width="820" height="840" rx="22" fill="#ffffff" stroke="#5b2470" stroke-width="2.5"/>
+  <text x="66" y="148" font-size="21" font-weight="800" fill="#5b2470">CLIENTE · Teléfono Android (APK)</text>
+
+  <!-- capa 1 pantallas -->
+  <rect x="66" y="166" width="768" height="168" rx="14" fill="#f3e8f7"/>
+  <text x="86" y="194" font-size="16" font-weight="700" fill="#2a0a3a">1 · Pantallas (Angular Router + AuthGuard)</text>
+  <g font-size="14" fill="#2a0a3a">
+    <rect x="86" y="208" width="140" height="34" rx="8" fill="#fff" stroke="#c9a8d6"/><text x="156" y="230" text-anchor="middle">Login / Registro</text>
+    <rect x="236" y="208" width="140" height="34" rx="8" fill="#fff" stroke="#c9a8d6"/><text x="306" y="230" text-anchor="middle">Inicio (calendario)</text>
+    <rect x="386" y="208" width="140" height="34" rx="8" fill="#fff" stroke="#c9a8d6"/><text x="456" y="230" text-anchor="middle">Hábitos (CRUD)</text>
+    <rect x="536" y="208" width="140" height="34" rx="8" fill="#fff" stroke="#c9a8d6"/><text x="606" y="230" text-anchor="middle">Progreso (d3)</text>
+    <rect x="686" y="208" width="130" height="34" rx="8" fill="#fff" stroke="#c9a8d6"/><text x="751" y="230" text-anchor="middle">Perfil · Foto</text>
+    <rect x="86" y="250" width="140" height="34" rx="8" fill="#fff" stroke="#c9a8d6"/><text x="156" y="272" text-anchor="middle">Dónde entreno</text>
+    <rect x="236" y="250" width="140" height="34" rx="8" fill="#fff" stroke="#c9a8d6"/><text x="306" y="272" text-anchor="middle">Geocercas</text>
+    <rect x="386" y="250" width="140" height="34" rx="8" fill="#fff" stroke="#c9a8d6"/><text x="456" y="272" text-anchor="middle">Contador de pasos</text>
+    <rect x="536" y="250" width="140" height="34" rx="8" fill="#fff" stroke="#c9a8d6"/><text x="606" y="272" text-anchor="middle">Modo por contexto</text>
+    <rect x="686" y="250" width="130" height="34" rx="8" fill="#fff" stroke="#c9a8d6"/><text x="751" y="272" text-anchor="middle">Base local</text>
+    <rect x="86" y="292" width="140" height="34" rx="8" fill="#fff" stroke="#c9a8d6"/><text x="156" y="314" text-anchor="middle">Origen de datos</text>
+    <text x="246" y="314" font-size="13" fill="#6b5577">Aviso global: "Sin conexión" / "El servidor no responde · Reintentar"</text>
+  </g>
+
+  <!-- capa 2 servicios -->
+  <rect x="66" y="350" width="768" height="250" rx="14" fill="#efe6fb"/>
+  <text x="86" y="378" font-size="16" font-weight="700" fill="#2a0a3a">2 · Servicios (lógica, TypeScript)</text>
+  <g font-size="13.5" fill="#2a0a3a">
+    <rect x="86" y="392" width="236" height="62" rx="9" fill="#fff" stroke="#b49ad8"/>
+    <text x="100" y="415" font-weight="700">DatosService</text><text x="100" y="436">offline-first + cola de cambios</text>
+    <rect x="332" y="392" width="236" height="62" rx="9" fill="#fff" stroke="#b49ad8"/>
+    <text x="346" y="415" font-weight="700">HabitosRepoService</text><text x="346" y="436">CRUD contra la API REST</text>
+    <rect x="578" y="392" width="238" height="62" rx="9" fill="#fff" stroke="#b49ad8"/>
+    <text x="592" y="415" font-weight="700">ConexionService</text><text x="592" y="436">detecta la red y reintenta solo</text>
+
+    <rect x="86" y="464" width="236" height="62" rx="9" fill="#fff" stroke="#b49ad8"/>
+    <text x="100" y="487" font-weight="700">ContextoService + reglas</text><text x="100" y="508">decidir(zona, red, hora) → R1-R3</text>
+    <rect x="332" y="464" width="236" height="62" rx="9" fill="#fff" stroke="#b49ad8"/>
+    <text x="346" y="487" font-weight="700">Ubicacion · Geocercas</text><text x="346" y="508">GPS, polígonos y distancias</text>
+    <rect x="578" y="464" width="238" height="62" rx="9" fill="#fff" stroke="#b49ad8"/>
+    <text x="592" y="487" font-weight="700">MovimientoService</text><text x="592" y="508">acelerómetro → pasos</text>
+
+    <rect x="86" y="536" width="236" height="52" rx="9" fill="#fff" stroke="#b49ad8"/>
+    <text x="100" y="558" font-weight="700">Photo · FotoPerfil · Sonidos</text><text x="100" y="577">multimedia</text>
+    <rect x="332" y="536" width="236" height="52" rx="9" fill="#fff" stroke="#b49ad8"/>
+    <text x="346" y="558" font-weight="700">BdLocal · SyncGraphql</text><text x="346" y="577">SQLite ⇄ GraphQL</text>
+    <rect x="578" y="536" width="238" height="52" rx="9" fill="#fff" stroke="#b49ad8"/>
+    <text x="592" y="558" font-weight="700">Interceptores HTTP</text><text x="592" y="577">URL base, sesión, carga, errores</text>
+  </g>
+
+  <!-- capa 3 persistencia -->
+  <rect x="66" y="616" width="376" height="170" rx="14" fill="#e6f1ee"/>
+  <text x="86" y="644" font-size="16" font-weight="700" fill="#123c33">3 · Persistencia local</text>
+  <g font-size="14" fill="#123c33">
+    <text x="86" y="672">• localStorage: registros por tipo</text>
+    <text x="100" y="692" font-size="12.5" fill="#3d6b60">habitos · entreno · diario · ubicacion · pasos · geocercas</text>
+    <text x="86" y="718">• SQLite (@capacitor-community/sqlite)</text>
+    <text x="86" y="744">• Filesystem + Preferences (fotos)</text>
+    <text x="86" y="770">• Sesión y configuración de servidor</text>
+  </g>
+
+  <!-- capa 4 hardware -->
+  <rect x="458" y="616" width="376" height="170" rx="14" fill="#fdf0e2"/>
+  <text x="478" y="644" font-size="16" font-weight="700" fill="#5a3200">4 · Plugins Capacitor (hardware)</text>
+  <g font-size="14" fill="#5a3200">
+    <text x="478" y="672">• Geolocation (GPS) · permiso de ubicación</text>
+    <text x="478" y="698">• Motion (acelerómetro) · permiso solo en iPhone</text>
+    <text x="478" y="724">• Camera · permiso de cámara y fotos</text>
+    <text x="478" y="750">• Network · Haptics · Bluetooth LE</text>
+    <text x="478" y="776" font-size="12.5" fill="#8a5a20">Si el permiso se niega: mensaje y opción de reintentar</text>
+  </g>
+
+  <!-- flujo offline -->
+  <rect x="66" y="802" width="768" height="128" rx="14" fill="#fff" stroke="#c9a8d6" stroke-dasharray="6 5"/>
+  <text x="86" y="830" font-size="16" font-weight="700" fill="#2a0a3a">Trabajo offline y recuperación de conexión</text>
+  <g font-size="14" fill="#2a0a3a">
+    <text x="86" y="858">1. Todo cambio se guarda primero en el teléfono y queda "pendiente".</text>
+    <text x="86" y="882">2. ConexionService detecta la red (evento online / Network) o reintenta solo.</text>
+    <text x="86" y="906">3. Al volver la conexión, DatosService envía los pendientes a sync.php y baja lo nuevo.</text>
+  </g>
+
+  <!-- ===== SERVIDOR ===== -->
+  <rect x="940" y="250" width="520" height="700" rx="22" fill="#ffffff" stroke="#1f5c8a" stroke-width="2.5"/>
+  <text x="966" y="288" font-size="21" font-weight="800" fill="#1f5c8a">SERVIDOR · PC con XAMPP</text>
+  <text x="966" y="312" font-size="14" fill="#4a6f8c">emulador → 10.0.2.2 · celular → IP de la PC</text>
+
+  <rect x="966" y="332" width="468" height="236" rx="14" fill="#e7f0f8"/>
+  <text x="986" y="360" font-size="16" font-weight="700" fill="#0f3352">Apache + PHP · puerto 8080</text>
+  <g font-size="14" fill="#0f3352">
+    <rect x="986" y="374" width="428" height="80" rx="9" fill="#fff" stroke="#9cbcd8"/>
+    <text x="1000" y="398" font-weight="700">API REST · fithabitos_api/v1</text>
+    <text x="1000" y="420">GET · POST · PUT · PATCH · DELETE /habitos</text>
+    <text x="1000" y="442" font-size="12.5" fill="#4a6f8c">JSON { ok, data | error } · códigos 200/201/400/404</text>
+    <rect x="986" y="464" width="428" height="90" rx="9" fill="#fff" stroke="#9cbcd8"/>
+    <text x="1000" y="488" font-weight="700">tab1_api</text>
+    <text x="1000" y="510">login.php · register.php · perfil.php</text>
+    <text x="1000" y="532">sync.php → sincroniza registros del día</text>
+  </g>
+
+  <rect x="966" y="584" width="468" height="92" rx="14" fill="#eef7e9"/>
+  <text x="986" y="612" font-size="16" font-weight="700" fill="#244a12">Node.js · GraphQL Yoga · puerto 4000</text>
+  <text x="986" y="636" font-size="14" fill="#244a12">habitos · crearHabito · actualizarHabito · eliminarHabito</text>
+  <text x="986" y="658" font-size="13" fill="#4c7a38">modo producción: errores enmascarados y CORS limitado</text>
+
+  <rect x="966" y="692" width="468" height="160" rx="14" fill="#fbeaea"/>
+  <text x="986" y="720" font-size="16" font-weight="700" fill="#5e1414">MySQL · puerto 3307 · base tab1_db</text>
+  <g font-size="14" fill="#5e1414">
+    <text x="986" y="748">• fh_habitos (CRUD de hábitos)</text>
+    <text x="986" y="774">• registros_dia (sincronización offline)</text>
+    <text x="986" y="800">• auditoria (cambios hechos por GraphQL)</text>
+    <text x="986" y="826">• usuarios (login y perfil)</text>
+  </g>
+  <text x="986" y="912" font-size="13" fill="#4a6f8c">Base de datos remota: la app nunca toca MySQL directo,</text>
+  <text x="986" y="932" font-size="13" fill="#4a6f8c">siempre pasa por la API (PHP o GraphQL).</text>
+
+  <!-- OSM -->
+  <rect x="940" y="110" width="520" height="104" rx="18" fill="#ffffff" stroke="#8a6d99" stroke-width="2" stroke-dasharray="7 5"/>
+  <text x="966" y="146" font-size="18" font-weight="800" fill="#5b4466">Internet · OpenStreetMap</text>
+  <text x="966" y="172" font-size="14" fill="#5b4466">tiles del mapa para Leaflet</text>
+  <text x="966" y="194" font-size="13" fill="#8a6d99">tile.openstreetmap.org/{z}/{x}/{y}.png</text>
+
+  <!-- flechas -->
+  <path d="M862 414 L 984 414" fill="none" stroke="#3b1a4a" stroke-width="2.5" marker-start="url(#fl)" marker-end="url(#fl)"/>
+  <text class="et" x="900" y="402" font-size="12.5" font-weight="700" fill="#3b1a4a" text-anchor="middle">REST</text>
+  <text class="et" x="900" y="432" font-size="12" fill="#3b1a4a" text-anchor="middle">JSON</text>
+
+  <path d="M322 422 C 360 330, 600 340, 980 500" fill="none" stroke="#3b1a4a" stroke-width="2.2" marker-end="url(#fl)" opacity="0"/>
+  <path d="M862 509 L 984 509" fill="none" stroke="#3b1a4a" stroke-width="2.5" marker-start="url(#fl)" marker-end="url(#fl)"/>
+  <text class="et" x="900" y="497" font-size="12.5" font-weight="700" fill="#3b1a4a" text-anchor="middle">sync</text>
+  <text class="et" x="900" y="527" font-size="12" fill="#3b1a4a" text-anchor="middle">JSON</text>
+
+  <path d="M862 630 L 964 630" fill="none" stroke="#3b1a4a" stroke-width="2.5" marker-start="url(#fl)" marker-end="url(#fl)"/>
+  <text class="et" x="912" y="618" font-size="12.5" font-weight="700" fill="#3b1a4a" text-anchor="middle">GraphQL</text>
+
+  <path d="M862 166 L 936 166" fill="none" stroke="#8a6d99" stroke-width="2.2" stroke-dasharray="6 4" marker-end="url(#fg)"/>
+  <text class="et" x="900" y="154" font-size="12.5" font-weight="700" fill="#8a6d99" text-anchor="middle">mapas</text>
+
+  <path d="M1200 568 L1200 584" stroke="#0f3352" stroke-width="2.2" marker-end="url(#fl)" opacity="0"/>
+  <path d="M1438 450 C 1478 520, 1478 700, 1438 760" fill="none" stroke="#5e1414" stroke-width="2.2" marker-end="url(#fl)"/>
+  <text x="1452" y="600" font-size="12" font-weight="700" fill="#5e1414" transform="rotate(90 1452 600)" text-anchor="middle">SQL</text>
+  <path d="M1200 676 L1200 690" stroke="#5e1414" stroke-width="2.2" marker-end="url(#fl)"/>
+</svg>
